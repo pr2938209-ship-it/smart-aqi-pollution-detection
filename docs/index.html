@@ -3,111 +3,879 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AeroSense AI | Smart AQI Monitoring &amp; Pollution Detection Showcase</title>
+  <title>AeroSense AI | Smart AQI Monitoring &amp; Pollution Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
-    body { background: #f4f7fb; color: #0f172a; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    .saas-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(15,23,42,0.05); }
-    .brand-mark { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg,#0f766e,#0284c7); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-    .btn-brand { background: #0f766e; color: #fff; border-color: #0f766e; }
-    .btn-brand:hover { background: #0d5e58; color: #fff; }
+    :root {
+      --bg-canvas: #f4f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-color: #e2e8f0;
+      --border-light: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand-primary: #0f766e;
+      --brand-primary-hover: #0d5e58;
+      --sidebar-width: 264px;
+      --topbar-height: 68px;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.05);
+      --transition-base: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.55;
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, h5, h6, .brand-font {
+      font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+      letter-spacing: -0.02em;
+    }
+    .app-shell { display: flex; min-height: 100vh; }
+    .app-sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 1030;
+      display: flex; flex-direction: column;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-brand {
+      height: var(--topbar-height); padding: 0 1.25rem;
+      display: flex; align-items: center; gap: 0.75rem;
+      border-bottom: 1px solid var(--border-light);
+      text-decoration: none; color: var(--text-primary); cursor: pointer;
+    }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #0f766e, #0284c7);
+      color: #fff; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22); flex-shrink: 0;
+    }
+    .sidebar-nav { flex: 1; overflow-y: auto; padding: 1rem 0.85rem; }
+    .nav-section-label {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted); padding: 0.65rem 0.75rem 0.35rem;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.62rem 0.85rem; border-radius: var(--radius-sm);
+      color: var(--text-secondary); text-decoration: none;
+      font-size: 0.89rem; font-weight: 500; margin-bottom: 0.2rem;
+      transition: var(--transition-base); cursor: pointer;
+    }
+    .sidebar-link i { font-size: 1.05rem; width: 20px; text-align: center; color: var(--text-muted); }
+    .sidebar-link:hover { background-color: #f1f5f9; color: var(--text-primary); }
+    .sidebar-link:hover i, .sidebar-link.active i { color: var(--brand-primary); }
+    .sidebar-link.active {
+      background: linear-gradient(90deg, rgba(15, 118, 110, 0.12), rgba(2, 132, 199, 0.06));
+      color: var(--brand-primary); font-weight: 600;
+    }
+    .sidebar-footer { padding: 0.9rem 1rem; border-top: 1px solid var(--border-light); background: var(--bg-subtle); }
+    .app-main { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; min-width: 0; }
+    .app-topbar {
+      height: var(--topbar-height); background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-color);
+      padding: 0 1.75rem; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 1020;
+    }
+    .app-content { padding: 1.5rem 1.75rem 2.5rem; flex: 1; }
+    .saas-card {
+      background: var(--bg-surface); border: 1px solid var(--border-color);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-xs); transition: var(--transition-base);
+    }
+    .saas-card:hover { box-shadow: var(--shadow-sm); }
+    .saas-card-header {
+      padding: 1.1rem 1.35rem 0.75rem; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    }
+    .saas-card-body { padding: 1.25rem 1.35rem; }
+    .kpi-card {
+      background: var(--bg-surface); border: 1px solid var(--border-color);
+      border-radius: var(--radius-md); padding: 1.2rem 1.3rem;
+      box-shadow: var(--shadow-xs); transition: var(--transition-base); height: 100%;
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .kpi-icon-box {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;
+    }
+    .kpi-value {
+      font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.75rem; font-weight: 700;
+      line-height: 1.15; color: var(--text-primary);
+    }
+    .kpi-label {
+      font-size: 0.78rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted);
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.3rem 0.72rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; animation: pulse-ring 1.8s infinite; }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.5); }
+      70% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+    }
+    .badge-demo { background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-weight: 600; }
+    .aqi-gauge-wrap { position: relative; max-width: 260px; height: 185px; margin: 0 auto; }
+    .aqi-gauge-center { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); text-align: center; pointer-events: none; }
+    .aqi-gauge-number { font-family: "Plus Jakarta Sans", sans-serif; font-size: 2.6rem; font-weight: 800; line-height: 1; }
+    .sensor-tile {
+      background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem; display: flex; align-items: center; justify-content: space-between;
+    }
+    .purifier-fan-orb {
+      width: 96px; height: 96px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 2.6rem;
+    }
+    .purifier-fan-orb.spinning i { animation: spin-fan 1.4s linear infinite; }
+    @keyframes spin-fan { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .btn-brand { background-color: var(--brand-primary); border-color: var(--brand-primary); color: #fff; font-weight: 600; }
+    .btn-brand:hover { background-color: var(--brand-primary-hover); border-color: var(--brand-primary-hover); color: #fff; }
+    .table-saas th {
+      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); font-weight: 700; background: var(--bg-subtle); padding: 0.75rem 1rem;
+    }
+    .table-saas td { padding: 0.8rem 1rem; vertical-align: middle; font-size: 0.88rem; }
+    .avatar-circle {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff;
+      font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .code-block {
+      background: #0f172a; color: #e2e8f0; border-radius: var(--radius-sm);
+      padding: 0.9rem 1.05rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; overflow-x: auto;
+    }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    @media (max-width: 991.98px) {
+      .app-sidebar { transform: translateX(-100%); }
+      .app-sidebar.show { transform: translateX(0); box-shadow: 0 10px 28px rgba(15,23,42,.15); }
+      .app-main { margin-left: 0; }
+    }
   </style>
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg bg-white border-bottom py-3">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="#">
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50" style="z-index: 1025;"></div>
+
+    <!-- Left SaaS Sidebar -->
+    <aside id="appSidebar" class="app-sidebar">
+      <a class="sidebar-brand" onclick="switchView('home')">
         <span class="brand-mark"><i class="bi bi-wind"></i></span>
-        <span>AeroSense AI</span>
+        <div>
+          <div class="fw-bold brand-font" style="font-size: 1.02rem;">AeroSense AI</div>
+          <div class="text-muted" style="font-size: 0.72rem;">Smart AQI Platform</div>
+        </div>
       </a>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection" class="btn btn-outline-dark btn-sm">
-          <i class="bi bi-github me-1"></i>GitHub Repo
-        </a>
-        <a href="https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection/blob/main/Project_Report_Smart_AQI.pdf" class="btn btn-brand btn-sm">
-          <i class="bi bi-file-earmark-pdf me-1"></i>Project Report PDF
-        </a>
-      </div>
-    </div>
-  </nav>
 
-  <main class="container py-5">
-    <div class="alert alert-info border small mb-4">
-      <i class="bi bi-info-circle-fill me-1"></i>
-      <strong>GitHub Pages Static UI Preview:</strong> GitHub Pages hosts static HTML/JS only. The full 12-page Python/Django application runs via <code>python app.py</code> or <code>python manage.py runserver</code>, and the companion Streamlit UI runs via <code>streamlit run streamlit_app.py</code>.
-    </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Overview</div>
+        <a class="sidebar-link active" data-view="dashboard" onclick="switchView('dashboard')"><i class="bi bi-grid-1x2-fill"></i><span>Main Dashboard</span></a>
+        <a class="sidebar-link" data-view="monitoring" onclick="switchView('monitoring')"><i class="bi bi-activity"></i><span>Live AQI Monitoring</span></a>
+        <a class="sidebar-link" data-view="pollution" onclick="switchView('pollution')"><i class="bi bi-cpu-fill"></i><span>AI Source Detection</span></a>
+        <a class="sidebar-link" data-view="health" onclick="switchView('health')"><i class="bi bi-heart-pulse-fill"></i><span>Health Insights</span></a>
 
-    <div class="row g-4 align-items-center mb-5">
-      <div class="col-lg-6">
-        <span class="badge bg-success-subtle text-success mb-2 px-3 py-2">CSRBOX – IBM SkillBuild Internship Project</span>
-        <h1 class="fw-bold display-6 mb-3">AI-Based Smart AQI Monitoring &amp; Pollution Detection</h1>
-        <p class="text-secondary">
-          Full-stack Python &amp; Django environmental SaaS featuring CPCB Indian NAQI classification,
-          Random Forest source attribution (98.54% synthetic test accuracy), simulated/ESP8266 relay purifier automation, and historical CSV reporting.
-        </p>
-        <div class="d-flex flex-wrap gap-2 mt-3">
-          <button class="btn btn-sm btn-outline-success" onclick="setScenario(42,18,38,26,64,'Good','#16a34a','General environmental pollution')">Simulate Good (42)</button>
-          <button class="btn btn-sm btn-outline-warning" onclick="setScenario(185,65,110,30,55,'Moderate','#eab308','General environmental pollution')">Sample Baseline (185)</button>
-          <button class="btn btn-sm btn-outline-danger" onclick="setScenario(348,224,256,39,27,'Very Poor','#ef4444','Fire-related smoke')">Simulate Smoke (348)</button>
+        <div class="nav-section-label">Automation &amp; Hardware</div>
+        <a class="sidebar-link" data-view="purifier" onclick="switchView('purifier')"><i class="bi bi-fan"></i><span>Air Purifier Control</span></a>
+        <a class="sidebar-link" data-view="alerts" onclick="switchView('alerts')">
+          <i class="bi bi-bell-fill"></i><span>Alerts &amp; Notifications</span>
+          <span id="sidebarAlertBadge" class="badge rounded-pill bg-danger ms-auto">2</span>
+        </a>
+        <a class="sidebar-link" data-view="devices" onclick="switchView('devices')"><i class="bi bi-router-fill"></i><span>Device Management</span></a>
+
+        <div class="nav-section-label">Analytics &amp; Account</div>
+        <a class="sidebar-link" data-view="reports" onclick="switchView('reports')"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Historical Reports</span></a>
+        <a class="sidebar-link" data-view="settings" onclick="switchView('settings')"><i class="bi bi-gear-fill"></i><span>User Settings</span></a>
+        <a class="sidebar-link" data-view="home" onclick="switchView('home')"><i class="bi bi-house-door-fill"></i><span>Public Home</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="d-flex align-items-center gap-2">
+          <span class="avatar-circle">PR</span>
+          <div class="min-w-0 flex-grow-1">
+            <div class="fw-semibold text-truncate" style="font-size: 0.85rem;">Priya Rathod</div>
+            <div class="text-muted text-truncate" style="font-size: 0.72rem;">Administrator</div>
+          </div>
+          <a href="https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection" target="_blank" class="btn btn-sm btn-outline-secondary" title="GitHub Repository">
+            <i class="bi bi-github"></i>
+          </a>
         </div>
       </div>
+    </aside>
 
-      <div class="col-lg-6">
-        <div class="saas-card p-4">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold mb-0">Live UI Preview</h5>
-            <span id="catBadge" class="badge rounded-pill px-3 py-2" style="background:#fef9c3;color:#a16207;">Moderate</span>
-          </div>
-          <div class="row g-3 align-items-center">
-            <div class="col-sm-5 text-center">
-              <div style="height: 150px;"><canvas id="staticGauge"></canvas></div>
-              <div id="aqiVal" class="fs-2 fw-bold" style="color:#eab308;">185</div>
-              <div class="small text-muted">Indian NAQI</div>
-            </div>
-            <div class="col-sm-7">
-              <div class="row g-2 small">
-                <div class="col-6"><div class="p-2 bg-light rounded">PM2.5<br><strong id="pm25Val">65 µg/m³</strong></div></div>
-                <div class="col-6"><div class="p-2 bg-light rounded">PM10<br><strong id="pm10Val">110 µg/m³</strong></div></div>
-                <div class="col-6"><div class="p-2 bg-light rounded">Temp<br><strong id="tempVal">30°C</strong></div></div>
-                <div class="col-6"><div class="p-2 bg-light rounded">Humidity<br><strong id="humVal">55%</strong></div></div>
-              </div>
-              <div class="mt-2 p-2 rounded bg-warning bg-opacity-10 small">
-                AI Source (Demo): <strong id="aiSource">General environmental pollution</strong>
-              </div>
+    <!-- Main Workspace -->
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button id="sidebarToggleBtn" class="btn btn-outline-secondary btn-sm d-lg-none" type="button"><i class="bi bi-list fs-5"></i></button>
+          <div>
+            <h1 id="topbarTitle" class="h6 mb-0 fw-bold">Main Environmental Dashboard</h1>
+            <div id="topbarSub" class="text-muted d-none d-sm-block" style="font-size: 0.75rem;">
+              Real-time AQI telemetry, AI source diagnostics, and automated purifier overview
             </div>
           </div>
         </div>
-      </div>
-    </div>
 
-    <div class="row g-3">
-      <div class="col-md-4"><div class="saas-card p-3"><strong>98.54% Test Accuracy</strong><div class="small text-muted">Random Forest Classifier on 2,400-row dataset (4 classes).</div></div></div>
-      <div class="col-md-4"><div class="saas-card p-3"><strong>12 Django SaaS Pages</strong><div class="small text-muted">Home, Auth, Dashboard, Live Monitor, AI, Health, Purifier, Alerts, Reports, Devices, Settings.</div></div></div>
-      <div class="col-md-4"><div class="saas-card p-3"><strong>ESP8266 REST APIs</strong><div class="small text-muted">Telemetry upload, latest AQI, device heartbeat, and relay command endpoints.</div></div></div>
+        <div class="d-flex align-items-center gap-2 gap-md-3">
+          <select id="nodeSelect" class="form-select form-select-sm d-none d-md-block" style="min-width: 220px;" onchange="changeNode(this.value)">
+            <option value="ESP8266-NODE-01">Indoor Smart Lab Station (ESP8266-NODE-01)</option>
+            <option value="ESP8266-NODE-02">Main Gate Roadside Monitor (ESP8266-NODE-02)</option>
+            <option value="ESP8266-NODE-03">Industrial Perimeter Node (ESP8266-NODE-03)</option>
+          </select>
+
+          <button class="btn btn-brand btn-sm" onclick="simulateScenario('auto')">
+            <i class="bi bi-lightning-charge-fill me-1"></i>Simulate Reading
+          </button>
+
+          <a href="https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection" target="_blank" class="btn btn-light border btn-sm d-none d-md-inline-flex align-items-center gap-1">
+            <i class="bi bi-github"></i> Repo
+          </a>
+
+          <div class="d-none d-md-inline-flex align-items-center gap-2 ps-2 border-start">
+            <span class="avatar-circle" style="width:32px;height:32px;font-size:0.75rem;">PR</span>
+            <span class="small fw-medium">Priya</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-content">
+        <!-- 1. MAIN DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="kpi-label">Current AQI</span>
+                  <span id="dashCatPill" class="status-pill" style="background:#fef9c3;color:#a16207;">Moderate</span>
+                </div>
+                <div class="d-flex align-items-baseline gap-2">
+                  <span id="dashAqi" class="kpi-value" style="color:#eab308;">185</span>
+                  <span class="text-muted small">/ 500 NAQI</span>
+                </div>
+                <div id="dashSummary" class="small text-muted mt-2">Breathing discomfort to people with lung, asthma, and heart diseases.</div>
+              </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="kpi-label">Particulate Matter</span>
+                  <span class="kpi-icon-box bg-primary bg-opacity-10 text-primary" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-cloud-haze2-fill"></i></span>
+                </div>
+                <div class="d-flex align-items-baseline gap-3">
+                  <div>
+                    <span id="dashPm25" class="kpi-value">65</span> <span class="text-muted small">µg/m³</span>
+                    <div class="text-muted" style="font-size:0.74rem;">PM2.5 Fine</div>
+                  </div>
+                  <div class="border-start ps-3">
+                    <span id="dashPm10" class="kpi-value">110</span> <span class="text-muted small">µg/m³</span>
+                    <div class="text-muted" style="font-size:0.74rem;">PM10 Coarse</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="kpi-label">Ambient Climate</span>
+                  <span class="kpi-icon-box bg-info bg-opacity-10 text-info" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-thermometer-half"></i></span>
+                </div>
+                <div class="d-flex align-items-baseline gap-3">
+                  <div><span id="dashTemp" class="kpi-value">30°C</span><div class="text-muted" style="font-size:0.74rem;">Temperature</div></div>
+                  <div class="border-start ps-3"><span id="dashHum" class="kpi-value">55%</span><div class="text-muted" style="font-size:0.74rem;">Humidity</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="kpi-label">Purifier &amp; Sensor Node</span>
+                  <span class="status-pill bg-success bg-opacity-10 text-success"><span class="pulse-dot bg-success"></span>Simulated Mode</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between mt-1">
+                  <div>
+                    <div id="dashPurifierState" class="kpi-value fs-4 text-success">Purifier ON</div>
+                    <div id="dashPurifierMeta" class="text-muted small">Automatic Mode · Threshold 150</div>
+                  </div>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="switchView('purifier')">Control</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-lg-4">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <div><h6 class="fw-bold mb-0">AQI Circular Gauge</h6><small class="text-muted">Indian NAQI Status Indicator</small></div>
+                  <button class="btn btn-sm btn-light border" onclick="simulateScenario('baseline')">Reset 185</button>
+                </div>
+                <div class="saas-card-body text-center">
+                  <div class="aqi-gauge-wrap">
+                    <canvas id="dashGaugeChart"></canvas>
+                    <div class="aqi-gauge-center">
+                      <div id="gaugeNum" class="aqi-gauge-number" style="color:#eab308;">185</div>
+                      <div id="gaugeCat" class="fw-semibold small" style="color:#eab308;">Moderate</div>
+                    </div>
+                  </div>
+                  <div class="d-flex justify-content-between text-muted small mt-3 pt-3 border-top">
+                    <span>0 Good</span><span>100 Satis.</span><span>200 Mod.</span><span>300 Poor</span><span>500 Sev.</span>
+                  </div>
+                  <div class="mt-3 p-2 rounded-3 bg-light text-start small d-flex justify-content-between">
+                    <span class="text-muted">CO / NO₂ / MQ-135:</span>
+                    <span id="dashGasLine" class="fw-semibold">2.4 ppm · 48 ppb · 690 ppm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-8">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <div><h6 class="fw-bold mb-0">Pollution Trend Graph</h6><small class="text-muted">AQI, PM2.5, and PM10 trajectory for ESP8266-NODE-01</small></div>
+                  <button class="btn btn-sm btn-outline-primary" onclick="switchView('monitoring')">Live Monitor <i class="bi bi-arrow-up-right ms-1"></i></button>
+                </div>
+                <div class="saas-card-body"><div style="height: 270px;"><canvas id="dashTrendChart"></canvas></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-lg-5">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <div><h6 class="fw-bold mb-0">AI Pollution Source Detection</h6><small class="text-muted">Random Forest Classifier Output</small></div>
+                  <span class="badge badge-demo rounded-pill px-2 py-1">Demo Prediction</span>
+                </div>
+                <div class="saas-card-body">
+                  <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                      <div class="text-muted small">Estimated Dominant Source</div>
+                      <h5 id="dashAiSource" class="fw-bold mb-0">General environmental pollution</h5>
+                    </div>
+                    <div class="text-end">
+                      <div id="dashAiConf" class="fw-bold fs-4 text-primary">64.7%</div>
+                      <div class="text-muted" style="font-size:0.74rem;">Confidence</div>
+                    </div>
+                  </div>
+                  <p id="dashAiReason" class="small text-secondary mb-3">Balanced background particulate distribution (PM2.5=65.0, PM10=110.0 µg/m³) with relatively low combustion gas indicators.</p>
+                  <div id="dashProbBars" class="mb-3"></div>
+                  <div class="alert alert-warning bg-warning bg-opacity-10 border-warning border-opacity-25 small py-2 mb-3">
+                    <i class="bi bi-info-circle me-1"></i><strong>Demo Mode:</strong> Trained on synthetic sensor profiles &amp; simulated input.
+                  </div>
+                  <button class="btn btn-outline-dark btn-sm w-100" onclick="switchView('pollution')">Open Full AI Diagnostic Workbench</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <div><h6 class="fw-bold mb-0">IoT Hardware &amp; Sensor Status Cards</h6><small class="text-muted">Indoor Smart Lab Station · ESP8266 NodeMCU v3 + PMS5003 + MQ135 + DHT22</small></div>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="switchView('devices')">Manage Nodes</button>
+                </div>
+                <div class="saas-card-body">
+                  <div class="row g-2">
+                    <div class="col-sm-6"><div class="sensor-tile"><div><div class="fw-semibold small">PM2.5 Laser Sensor</div><div class="text-muted" style="font-size:0.75rem;">PMS5003 Optical Dust</div></div><span class="badge bg-success-subtle text-success">Active</span></div></div>
+                    <div class="col-sm-6"><div class="sensor-tile"><div><div class="fw-semibold small">MQ-135 Air Quality</div><div class="text-muted" style="font-size:0.75rem;">VOC / NH₃ / CO₂ Gas</div></div><span class="badge bg-success-subtle text-success">Active</span></div></div>
+                    <div class="col-sm-6"><div class="sensor-tile"><div><div class="fw-semibold small">DHT22 Climate Sensor</div><div class="text-muted" style="font-size:0.75rem;">Temp &amp; Humidity</div></div><span class="badge bg-success-subtle text-success">Active</span></div></div>
+                    <div class="col-sm-6"><div class="sensor-tile"><div><div class="fw-semibold small">Relay Purifier Actuator</div><div class="text-muted" style="font-size:0.75rem;">GPIO5 (D1)</div></div><span id="tileRelayBadge" class="badge bg-primary-subtle text-primary">Engaged (MEDIUM)</span></div></div>
+                    <div class="col-sm-6"><div class="sensor-tile"><div><div class="fw-semibold small">16×2 I2C LCD Module</div><div class="text-muted" style="font-size:0.75rem;">Local Node Readout</div></div><span class="badge bg-info-subtle text-info">Synced</span></div></div>
+                    <div class="col-sm-6"><div class="sensor-tile"><div><div class="fw-semibold small">LEDs &amp; Alert Buzzer</div><div class="text-muted" style="font-size:0.75rem;">Triggers &gt; 200 AQI</div></div><span class="badge bg-warning-subtle text-warning-emphasis">Armed</span></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-lg-7">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <div><h6 class="fw-bold mb-0">Historical Readings</h6><small class="text-muted">Latest telemetry records</small></div>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="switchView('reports')">Full Report</button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-saas mb-0">
+                    <thead><tr><th>Time</th><th>AQI</th><th>Status</th><th>PM2.5</th><th>PM10</th><th>Temp / Hum</th></tr></thead>
+                    <tbody id="dashHistoryBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <div><h6 class="fw-bold mb-0">Recent Notifications</h6><small class="text-muted">System alerts &amp; purifier automation log</small></div>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="switchView('alerts')">Manage Alerts</button>
+                </div>
+                <div id="dashAlertsList" class="list-group list-group-flush"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. LIVE MONITORING -->
+        <section id="view-monitoring" class="view-section">
+          <div class="saas-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="status-pill bg-success bg-opacity-10 text-success"><span class="pulse-dot bg-success"></span>Live Simulator Stream</span>
+              <div class="form-check form-switch mb-0 ms-2">
+                <input class="form-check-input" type="checkbox" id="liveStreamToggle" checked>
+                <label class="form-check-label small fw-semibold" for="liveStreamToggle">Auto Drift (5s)</label>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-sm btn-outline-success" onclick="simulateScenario('good')">Good Air (0–50)</button>
+              <button class="btn btn-sm btn-outline-warning" onclick="simulateScenario('baseline')">Sample Baseline (185)</button>
+              <button class="btn btn-sm btn-outline-primary" onclick="simulateScenario('traffic')">Traffic Rush</button>
+              <button class="btn btn-sm btn-outline-dark" onclick="simulateScenario('industrial')">Industrial Surge</button>
+              <button class="btn btn-sm btn-danger" onclick="simulateScenario('fire')">Fire Smoke Spike</button>
+            </div>
+          </div>
+          <div class="saas-card p-4">
+            <h6 class="fw-bold mb-3">Live Multi-Pollutant Telemetry Stream</h6>
+            <div style="height: 360px;"><canvas id="liveStreamChart"></canvas></div>
+          </div>
+        </section>
+
+        <!-- 3. AI POLLUTION SOURCE DETECTION -->
+        <section id="view-pollution" class="view-section">
+          <div class="alert alert-warning border d-flex justify-content-between align-items-center mb-4 small">
+            <div><span class="badge badge-demo me-2">Demo Prediction</span>Random Forest model (`RF-v1.0-SyntheticDemo`, 98.54% test accuracy) trained on 2,400 synthetic sensor profiles.</div>
+            <span>Dataset: <code>dataset/smart_aqi_pollution_dataset.csv</code></span>
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-lg-5">
+              <div class="saas-card p-4 h-100">
+                <h6 class="fw-bold mb-3">Run Source Classification</h6>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                  <button class="btn btn-sm btn-outline-secondary" onclick="fillMlPreset('baseline')">Sample (185)</button>
+                  <button class="btn btn-sm btn-outline-primary" onclick="fillMlPreset('vehicle')">Vehicle Exhaust</button>
+                  <button class="btn btn-sm btn-outline-dark" onclick="fillMlPreset('industrial')">Industrial</button>
+                  <button class="btn btn-sm btn-outline-danger" onclick="fillMlPreset('fire')">Fire Smoke</button>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6"><label class="form-label small fw-semibold">PM2.5</label><input id="mlPm25" type="number" class="form-control" value="65"></div>
+                  <div class="col-6"><label class="form-label small fw-semibold">PM10</label><input id="mlPm10" type="number" class="form-control" value="110"></div>
+                  <div class="col-6"><label class="form-label small fw-semibold">Temp (°C)</label><input id="mlTemp" type="number" class="form-control" value="30"></div>
+                  <div class="col-6"><label class="form-label small fw-semibold">Humidity (%)</label><input id="mlHum" type="number" class="form-control" value="55"></div>
+                  <div class="col-4"><label class="form-label small fw-semibold">CO (ppm)</label><input id="mlCo" type="number" step="0.1" class="form-control" value="2.4"></div>
+                  <div class="col-4"><label class="form-label small fw-semibold">NO₂ (ppb)</label><input id="mlNo2" type="number" class="form-control" value="48"></div>
+                  <div class="col-4"><label class="form-label small fw-semibold">MQ-135</label><input id="mlMq" type="number" class="form-control" value="690"></div>
+                </div>
+                <button class="btn btn-brand w-100 mt-3" onclick="runClientMl()"><i class="bi bi-cpu-fill me-1"></i>Classify Pollution Source</button>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="saas-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="fw-bold mb-0">Prediction Output &amp; Probabilities</h6>
+                  <span class="badge badge-demo rounded-pill px-3 py-1">Demo Prediction</span>
+                </div>
+                <div class="p-3 rounded-3 bg-light border mb-3 d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">IDENTIFIED SOURCE</div>
+                    <h4 id="mlOutLabel" class="fw-bold mb-1">General environmental pollution</h4>
+                    <div id="mlOutReason" class="small text-secondary">Balanced background particulate distribution with low toxic combustion gas levels.</div>
+                  </div>
+                  <div class="text-end"><div id="mlOutConf" class="display-6 fw-bold text-primary">64.7%</div><div class="small text-muted">Confidence</div></div>
+                </div>
+                <div style="height: 200px;"><canvas id="mlProbChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+          <div class="saas-card p-4">
+            <h6 class="fw-bold mb-3">Random Forest Model Evaluation (Held-out 480 Test Split)</h6>
+            <div class="row g-2 text-center mb-3">
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong class="fs-5 text-success">98.54%</strong><div class="small text-muted">Test Accuracy</div></div></div>
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong class="fs-5 text-primary">98.28%</strong><div class="small text-muted">5-Fold CV</div></div></div>
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong class="fs-5">98.57%</strong><div class="small text-muted">Macro Precision</div></div></div>
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong class="fs-5">98.54%</strong><div class="small text-muted">Macro F1</div></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. HEALTH INSIGHTS -->
+        <section id="view-health" class="view-section">
+          <div class="saas-card p-4 mb-4" style="border-left: 6px solid #eab308;">
+            <span class="status-pill mb-2" style="background:#fef9c3;color:#a16207;">Indian CPCB NAQI Classification</span>
+            <h4 class="fw-bold mb-1">Respiratory Guidance &amp; Exposure Matrix</h4>
+            <p class="text-secondary mb-0">Standardized 6-band advisory integrated across all monitoring nodes.</p>
+          </div>
+          <div class="saas-card">
+            <div class="table-responsive">
+              <table class="table table-saas mb-0">
+                <thead><tr><th>Category</th><th>AQI Range</th><th>General Health Impact</th><th>Sensitive Group Guidance</th></tr></thead>
+                <tbody id="healthTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. AIR PURIFIER CONTROL -->
+        <section id="view-purifier" class="view-section">
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="saas-card p-4 text-center h-100">
+                <div id="fanOrb" class="purifier-fan-orb mx-auto mb-3 bg-success bg-opacity-10 text-success spinning"><i class="bi bi-fan"></i></div>
+                <h3 id="purifierTitle" class="fw-bold text-success">Purifier ON</h3>
+                <p id="purifierSub" class="text-muted small">Mode: Automatic Mode · Speed: MEDIUM</p>
+                <div class="row g-2 mb-3">
+                  <div class="col-6"><button class="btn btn-brand w-100" onclick="setPurifierMode('AUTO')">Automatic Mode</button></div>
+                  <div class="col-6"><button class="btn btn-outline-dark w-100" onclick="setPurifierMode('MANUAL')">Manual Mode</button></div>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6"><button class="btn btn-success w-100" onclick="manualPurifier(true)">Turn ON</button></div>
+                  <div class="col-6"><button class="btn btn-outline-danger w-100" onclick="manualPurifier(false)">Turn OFF</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="saas-card p-4 h-100">
+                <h6 class="fw-bold mb-3">Configurable AQI Threshold</h6>
+                <label class="form-label small fw-semibold d-flex justify-content-between">
+                  <span>Auto Activation Threshold</span><span id="threshLabel" class="badge bg-primary">150 AQI</span>
+                </label>
+                <input id="threshSlider" type="range" class="form-range" min="50" max="400" step="5" value="150" oninput="updateThreshold(this.value)">
+                <div class="p-3 rounded-3 bg-light border mt-3 small">
+                  <div class="fw-semibold mb-1">ESP8266 Relay Endpoint</div>
+                  <code>GET /api/purifier/command/?device_id=ESP8266-NODE-01</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. ALERTS -->
+        <section id="view-alerts" class="view-section">
+          <div class="saas-card">
+            <div class="saas-card-header">
+              <h6 class="fw-bold mb-0">Alerts &amp; Notifications Feed</h6>
+              <button class="btn btn-sm btn-outline-secondary" onclick="ackAllAlerts()">Mark All Read</button>
+            </div>
+            <div id="alertsFeedFull" class="list-group list-group-flush"></div>
+          </div>
+        </section>
+
+        <!-- 7. DEVICES -->
+        <section id="view-devices" class="view-section">
+          <div class="row g-3 mb-4">
+            <div class="col-lg-4"><div class="saas-card p-3"><strong>Indoor Smart Lab Station</strong><div class="small text-muted">ESP8266-NODE-01 · Simulated Mode · -52 dBm</div></div></div>
+            <div class="col-lg-4"><div class="saas-card p-3"><strong>Main Gate Roadside Monitor</strong><div class="small text-muted">ESP8266-NODE-02 · Simulated Mode · -64 dBm</div></div></div>
+            <div class="col-lg-4"><div class="saas-card p-3"><strong>Industrial Perimeter Node</strong><div class="small text-muted">ESP8266-NODE-03 · Offline · -79 dBm</div></div></div>
+          </div>
+          <div class="saas-card p-4">
+            <h6 class="fw-bold mb-2">ESP8266 HTTP REST API Endpoints</h6>
+            <div class="code-block">POST /api/sensors/upload/
+GET  /api/sensors/latest/?device_id=ESP8266-NODE-01
+GET  /api/purifier/command/?device_id=ESP8266-NODE-01
+POST /api/sensors/device-status/</div>
+          </div>
+        </section>
+
+        <!-- 8. REPORTS -->
+        <section id="view-reports" class="view-section">
+          <div class="saas-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">Historical Telemetry Records</h6>
+              <button class="btn btn-brand btn-sm" onclick="downloadCsv()"><i class="bi bi-download me-1"></i>Export CSV</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-saas mb-0">
+                <thead><tr><th>Time</th><th>AQI</th><th>Category</th><th>PM2.5</th><th>PM10</th><th>Temp / Hum</th></tr></thead>
+                <tbody id="reportsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SETTINGS -->
+        <section id="view-settings" class="view-section">
+          <div class="saas-card p-4" style="max-width: 680px;">
+            <h6 class="fw-bold mb-3">Operator Profile &amp; Preferences</h6>
+            <div class="row g-3 small">
+              <div class="col-md-6"><label class="form-label fw-semibold">Name</label><input class="form-control" value="Priya Rathod"></div>
+              <div class="col-md-6"><label class="form-label fw-semibold">Enrollment</label><input class="form-control" value="2401031000024"></div>
+              <div class="col-md-6"><label class="form-label fw-semibold">Institution</label><input class="form-control" value="Silver Oak College of Engineering & Technology"></div>
+              <div class="col-md-6"><label class="form-label fw-semibold">Training Program</label><input class="form-control" value="CSRBOX - IBM SkillBuild"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. PUBLIC HOME -->
+        <section id="view-home" class="view-section">
+          <div class="saas-card p-4 p-lg-5">
+            <span class="status-pill bg-success bg-opacity-10 text-success mb-3"><span class="pulse-dot bg-success"></span>Python Django + Random Forest + ESP8266</span>
+            <h2 class="fw-bold mb-2">AeroSense AI — Smart AQI Monitoring &amp; Pollution Detection</h2>
+            <p class="text-secondary mb-4">Static GitHub Pages interactive preview mirroring the full 12-page Python/Django application (`python app.py`) and companion Streamlit Cloud app (`streamlit_app.py`).</p>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-brand" onclick="switchView('dashboard')">Open Main Dashboard</button>
+              <a href="https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection" target="_blank" class="btn btn-outline-dark">View Source on GitHub</a>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
-  </main>
+  </div>
 
   <script>
-    const gauge = new Chart(document.getElementById("staticGauge"), {
-      type: "doughnut",
-      data: { datasets: [{ data: [185, 315], backgroundColor: ["#eab308", "#e2e8f0"], borderWidth: 0 }] },
-      options: { responsive: true, maintainAspectRatio: false, rotation: -90, circumference: 180, cutout: "76%", plugins: { legend: { display: false } } }
-    });
-    function setScenario(aqi, pm25, pm10, temp, hum, cat, color, source) {
-      document.getElementById("aqiVal").textContent = aqi;
-      document.getElementById("aqiVal").style.color = color;
-      document.getElementById("catBadge").textContent = cat;
-      document.getElementById("pm25Val").textContent = pm25 + " µg/m³";
-      document.getElementById("pm10Val").textContent = pm10 + " µg/m³";
-      document.getElementById("tempVal").textContent = temp + "°C";
-      document.getElementById("humVal").textContent = hum + "%";
-      document.getElementById("aiSource").textContent = source;
-      gauge.data.datasets[0].data = [aqi, 500 - aqi];
-      gauge.data.datasets[0].backgroundColor = [color, "#e2e8f0"];
-      gauge.update();
+    const AQI_BANDS = [
+      { label: "Good", range: "0–50", min: 0, max: 50, color: "#16a34a", bg: "#dcfce7", text: "#15803d", summary: "Minimal health impact. Clean ambient air quality.", sens: "Safe for children, elderly, and asthma patients." },
+      { label: "Satisfactory", range: "51–100", min: 51, max: 100, color: "#0ea5e9", bg: "#e0f2fe", text: "#0369a1", summary: "Minor breathing discomfort to unusually sensitive people.", sens: "Monitor prolonged outdoor exertion if severely asthmatic." },
+      { label: "Moderate", range: "101–200", min: 101, max: 200, color: "#eab308", bg: "#fef9c3", text: "#a16207", summary: "Breathing discomfort to people with lung, asthma, and heart diseases.", sens: "Reduce prolonged outdoor exposure; run HEPA filtration." },
+      { label: "Poor", range: "201–300", min: 201, max: 300, color: "#f97316", bg: "#ffedd5", text: "#c2410c", summary: "Breathing discomfort to most people on prolonged exposure.", sens: "Avoid outdoor activity; keep rescue inhalers accessible." },
+      { label: "Very Poor", range: "301–400", min: 301, max: 400, color: "#ef4444", bg: "#fee2e2", text: "#b91c1c", summary: "Respiratory illness on prolonged exposure.", sens: "Stay indoors with sealed windows and active HEPA purifier." },
+      { label: "Severe", range: "401–500", min: 401, max: 500, color: "#991b1b", bg: "#fecaca", text: "#7f1d1d", summary: "Health emergency; impacts healthy and sensitive groups alike.", sens: "Seek medical advice if experiencing respiratory distress." }
+    ];
+
+    const state = {
+      aqi: 185, pm25: 65, pm10: 110, temp: 30, hum: 55, co: 2.4, no2: 48, mq: 690,
+      purifierMode: "AUTO", purifierThreshold: 150, purifierOn: true,
+      history: [
+        { time: "06:27", aqi: 88, pm25: 34, pm10: 62, temp: 26.2, hum: 66 },
+        { time: "09:27", aqi: 96, pm25: 38, pm10: 68, temp: 26.5, hum: 64 },
+        { time: "12:27", aqi: 128, pm25: 47, pm10: 84, temp: 27.8, hum: 61 },
+        { time: "15:27", aqi: 146, pm25: 52, pm10: 92, temp: 28.4, hum: 59 },
+        { time: "18:27", aqi: 168, pm25: 58, pm10: 102, temp: 29.0, hum: 58 },
+        { time: "21:27", aqi: 198, pm25: 70, pm10: 122, temp: 29.6, hum: 56 },
+        { time: "01:27", aqi: 212, pm25: 76, pm10: 134, temp: 30.2, hum: 54 },
+        { time: "03:27", aqi: 192, pm25: 68, pm10: 116, temp: 30.1, hum: 55 },
+        { time: "04:27", aqi: 188, pm25: 66.5, pm10: 112, temp: 30.0, hum: 55 },
+        { time: "Now", aqi: 185, pm25: 65, pm10: 110, temp: 30.0, hum: 55 }
+      ],
+      alerts: [
+        { sev: "WARNING", title: "Moderate AQI Advisory: Indoor Station at 185", msg: "Indoor Smart Lab Station crossed 150 AQI. Simulated Auto Purifier engaged at MEDIUM speed.", ago: "8 minutes ago", unread: true },
+        { sev: "HIGH", title: "Poor Air Quality at North Traffic Corridor (AQI 218)", msg: "Peak traffic elevated CO (7.4 ppm) and NO₂ (92 ppb). Random Forest flagged Vehicle pollution.", ago: "25 minutes ago", unread: true },
+        { sev: "WARNING", title: "Heartbeat Lost: Industrial Perimeter Edge Node", msg: "ESP8266-NODE-03 offline for 5 hours. Check Wi-Fi RSSI or power supply.", ago: "3 hours ago", unread: false }
+      ]
+    };
+
+    function getBand(aqi) {
+      return AQI_BANDS.find(b => aqi >= b.min && aqi <= b.max) || AQI_BANDS[5];
     }
+
+    function classifyClientAi(pm25, pm10, temp, hum, co, no2, mq) {
+      const ratio = pm25 / (pm10 + 0.001);
+      if (co >= 9 || (ratio > 0.76 && pm25 > 130)) {
+        return { source: "Fire-related smoke", conf: 99.2, probs: { "Fire-related smoke": 99.2, "Vehicle pollution": 0.6, "Industrial emissions": 0.2, "General environmental pollution": 0.0 }, reason: `Fine-particle dominance (PM2.5/PM10=${ratio.toFixed(2)}, PM2.5=${pm25}) with elevated CO (${co} ppm).` };
+      }
+      if (co >= 5.0 && no2 >= 70) {
+        return { source: "Vehicle pollution", conf: 97.4, probs: { "Vehicle pollution": 97.4, "Industrial emissions": 2.1, "General environmental pollution": 0.5, "Fire-related smoke": 0.0 }, reason: `Exhaust signature dominated by CO (${co} ppm) and NO₂ (${no2} ppb).` };
+      }
+      if (pm10 >= 200 || (no2 >= 100 && mq >= 900)) {
+        return { source: "Industrial emissions", conf: 98.1, probs: { "Industrial emissions": 98.1, "Vehicle pollution": 1.4, "General environmental pollution": 0.5, "Fire-related smoke": 0.0 }, reason: `Coarse+fine load (PM10=${pm10}) alongside elevated NO₂ (${no2} ppb) and MQ-135 (${mq} ppm).` };
+      }
+      return { source: "General environmental pollution", conf: 64.7, probs: { "General environmental pollution": 64.7, "Vehicle pollution": 21.8, "Industrial emissions": 13.0, "Fire-related smoke": 0.5 }, reason: `Balanced background particulate distribution (PM2.5=${pm25}, PM10=${pm10}) with moderate gases.` };
+    }
+
+    const dashGauge = new Chart(document.getElementById("dashGaugeChart"), {
+      type: "doughnut",
+      data: { datasets: [{ data: [185, 315], backgroundColor: ["#eab308", "#e2e8f0"], borderWidth: 0, borderRadius: [10, 0] }] },
+      options: { responsive: true, maintainAspectRatio: false, rotation: -90, circumference: 180, cutout: "78%", plugins: { legend: { display: false } } }
+    });
+
+    const dashTrend = new Chart(document.getElementById("dashTrendChart"), {
+      type: "line",
+      data: {
+        labels: state.history.map(h => h.time),
+        datasets: [
+          { label: "AQI (Indian NAQI)", data: state.history.map(h => h.aqi), borderColor: "#0f766e", backgroundColor: "rgba(15,118,110,0.14)", fill: true, tension: 0.35 },
+          { label: "PM2.5 (µg/m³)", data: state.history.map(h => h.pm25), borderColor: "#0284c7", borderDash: [4,4], tension: 0.35 },
+          { label: "PM10 (µg/m³)", data: state.history.map(h => h.pm10), borderColor: "#f97316", tension: 0.35 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    const liveStream = new Chart(document.getElementById("liveStreamChart"), {
+      type: "line",
+      data: {
+        labels: state.history.map(h => h.time),
+        datasets: [
+          { label: "AQI", data: state.history.map(h => h.aqi), borderColor: "#0f766e", tension: 0.35 },
+          { label: "PM2.5", data: state.history.map(h => h.pm25), borderColor: "#0284c7", tension: 0.35 },
+          { label: "PM10", data: state.history.map(h => h.pm10), borderColor: "#f97316", tension: 0.35 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    const mlProbChart = new Chart(document.getElementById("mlProbChart"), {
+      type: "bar",
+      data: { labels: ["General environmental pollution", "Vehicle pollution", "Industrial emissions", "Fire-related smoke"], datasets: [{ data: [64.7, 21.8, 13.0, 0.5], backgroundColor: ["#0f766e", "#0284c7", "#f97316", "#64748b"], borderRadius: 8 }] },
+      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100 } } }
+    });
+
+    function renderAll() {
+      const band = getBand(state.aqi);
+      if (state.purifierMode === "AUTO") state.purifierOn = state.aqi >= state.purifierThreshold;
+
+      document.getElementById("dashAqi").textContent = state.aqi;
+      document.getElementById("dashAqi").style.color = band.color;
+      document.getElementById("dashCatPill").textContent = band.label;
+      document.getElementById("dashCatPill").style.background = band.bg;
+      document.getElementById("dashCatPill").style.color = band.text;
+      document.getElementById("dashSummary").textContent = band.summary;
+      document.getElementById("dashPm25").textContent = state.pm25;
+      document.getElementById("dashPm10").textContent = state.pm10;
+      document.getElementById("dashTemp").textContent = state.temp + "°C";
+      document.getElementById("dashHum").textContent = state.hum + "%";
+      document.getElementById("gaugeNum").textContent = state.aqi;
+      document.getElementById("gaugeNum").style.color = band.color;
+      document.getElementById("gaugeCat").textContent = band.label;
+      document.getElementById("gaugeCat").style.color = band.color;
+      document.getElementById("dashGasLine").textContent = `${state.co} ppm · ${state.no2} ppb · ${state.mq} ppm`;
+
+      const pState = document.getElementById("dashPurifierState");
+      pState.textContent = state.purifierOn ? "Purifier ON" : "Purifier OFF";
+      pState.className = "kpi-value fs-4 " + (state.purifierOn ? "text-success" : "text-secondary");
+      document.getElementById("dashPurifierMeta").textContent = `${state.purifierMode === "AUTO" ? "Automatic" : "Manual"} Mode · Threshold ${state.purifierThreshold}`;
+      document.getElementById("tileRelayBadge").textContent = state.purifierOn ? "Engaged (MEDIUM)" : "Standby";
+
+      const fanOrb = document.getElementById("fanOrb");
+      document.getElementById("purifierTitle").textContent = state.purifierOn ? "Purifier ON" : "Purifier OFF";
+      document.getElementById("purifierTitle").className = "fw-bold " + (state.purifierOn ? "text-success" : "text-secondary");
+      document.getElementById("purifierSub").textContent = `Mode: ${state.purifierMode} · Threshold: ${state.purifierThreshold}`;
+      fanOrb.classList.toggle("spinning", state.purifierOn);
+
+      dashGauge.data.datasets[0].data = [state.aqi, 500 - state.aqi];
+      dashGauge.data.datasets[0].backgroundColor = [band.color, "#e2e8f0"];
+      dashGauge.update();
+
+      const ai = classifyClientAi(state.pm25, state.pm10, state.temp, state.hum, state.co, state.no2, state.mq);
+      document.getElementById("dashAiSource").textContent = ai.source;
+      document.getElementById("dashAiConf").textContent = ai.conf.toFixed(1) + "%";
+      document.getElementById("dashAiReason").textContent = ai.reason;
+      document.getElementById("dashProbBars").innerHTML = Object.entries(ai.probs).map(([k, v]) => `
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small mb-1"><span>${k}</span><span class="fw-semibold">${v}%</span></div>
+          <div class="progress" style="height:6px;"><div class="progress-bar bg-success" style="width:${v}%;"></div></div>
+        </div>`).join("");
+
+      const rowsHtml = state.history.slice().reverse().slice(0, 8).map(r => {
+        const b = getBand(r.aqi);
+        return `<tr><td class="text-muted">${r.time}</td><td class="fw-bold" style="color:${b.color};">${r.aqi}</td><td><span class="badge rounded-pill" style="background:${b.bg};color:${b.text};">${b.label}</span></td><td>${r.pm25} µg/m³</td><td>${r.pm10} µg/m³</td><td>${r.temp}°C / ${r.hum}%</td></tr>`;
+      }).join("");
+      document.getElementById("dashHistoryBody").innerHTML = rowsHtml;
+      document.getElementById("reportsBody").innerHTML = rowsHtml;
+
+      const alertsHtml = state.alerts.map(a => `
+        <div class="list-group-item px-3 py-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge ${a.sev === "HIGH" ? "bg-danger" : "bg-warning text-dark"}">${a.sev}</span>
+            <small class="text-muted">${a.ago}</small>
+          </div>
+          <div class="fw-semibold small">${a.title}</div>
+          <div class="text-muted" style="font-size:0.8rem;">${a.msg}</div>
+        </div>`).join("");
+      document.getElementById("dashAlertsList").innerHTML = alertsHtml;
+      document.getElementById("alertsFeedFull").innerHTML = alertsHtml;
+      document.getElementById("sidebarAlertBadge").textContent = state.alerts.filter(a => a.unread).length;
+    }
+
+    function simulateScenario(type) {
+      if (type === "baseline") Object.assign(state, { aqi: 185, pm25: 65, pm10: 110, temp: 30, hum: 55, co: 2.4, no2: 48, mq: 690 });
+      else if (type === "good") Object.assign(state, { aqi: 42, pm25: 18, pm10: 38, temp: 26, hum: 64, co: 0.6, no2: 18, mq: 430 });
+      else if (type === "traffic") Object.assign(state, { aqi: 224, pm25: 84, pm10: 138, temp: 31, hum: 51, co: 7.6, no2: 94, mq: 785 });
+      else if (type === "industrial") Object.assign(state, { aqi: 268, pm25: 135, pm10: 278, temp: 33, hum: 46, co: 3.1, no2: 132, mq: 1160 });
+      else if (type === "fire") Object.assign(state, { aqi: 348, pm25: 224, pm10: 256, temp: 39, hum: 27, co: 14.5, no2: 52, mq: 1220 });
+      else {
+        state.aqi = Math.max(30, Math.min(460, state.aqi + Math.round((Math.random() - 0.45) * 20)));
+        state.pm25 = Number(Math.max(12, state.pm25 + (Math.random() - 0.45) * 8).toFixed(1));
+        state.pm10 = Number(Math.max(state.pm25 + 15, state.pm10 + (Math.random() - 0.45) * 12).toFixed(1));
+      }
+      state.history.push({ time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), aqi: state.aqi, pm25: state.pm25, pm10: state.pm10, temp: state.temp, hum: state.hum });
+      if (state.history.length > 15) state.history.shift();
+      dashTrend.data.labels = state.history.map(h => h.time);
+      dashTrend.data.datasets[0].data = state.history.map(h => h.aqi);
+      dashTrend.data.datasets[1].data = state.history.map(h => h.pm25);
+      dashTrend.data.datasets[2].data = state.history.map(h => h.pm10);
+      dashTrend.update();
+      liveStream.data = dashTrend.data;
+      liveStream.update();
+      renderAll();
+    }
+
+    function switchView(view) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.getElementById("view-" + view).classList.add("active");
+      document.querySelectorAll(".sidebar-link").forEach(l => l.classList.toggle("active", l.dataset.view === view));
+      const titles = {
+        dashboard: "Main Environmental Dashboard", monitoring: "Live AQI Monitoring",
+        pollution: "AI Pollution Source Detection", health: "Health Insights & Medical Guidance",
+        purifier: "Smart Air Purifier Control", alerts: "Alerts & Notifications",
+        devices: "IoT Device Management", reports: "Historical Reports & Analytics",
+        settings: "User Settings & Preferences", home: "AeroSense AI — Overview"
+      };
+      document.getElementById("topbarTitle").textContent = titles[view] || "AeroSense AI";
+    }
+
+    function setPurifierMode(mode) { state.purifierMode = mode; renderAll(); }
+    function manualPurifier(on) { state.purifierMode = "MANUAL"; state.purifierOn = on; renderAll(); }
+    function updateThreshold(val) { state.purifierThreshold = Number(val); document.getElementById("threshLabel").textContent = val + " AQI"; renderAll(); }
+    function ackAllAlerts() { state.alerts.forEach(a => a.unread = false); renderAll(); }
+    function changeNode(id) { if (id === "ESP8266-NODE-02") simulateScenario("traffic"); else if (id === "ESP8266-NODE-03") simulateScenario("industrial"); else simulateScenario("baseline"); }
+
+    function fillMlPreset(p) {
+      const m = { baseline: [65,110,30,55,2.4,48,690], vehicle: [82,132,31,52,7.8,96,780], industrial: [135,278,33,46,3.1,132,1160], fire: [224,256,39,27,14.5,52,1220] }[p];
+      ["mlPm25","mlPm10","mlTemp","mlHum","mlCo","mlNo2","mlMq"].forEach((id, i) => document.getElementById(id).value = m[i]);
+      runClientMl();
+    }
+
+    function runClientMl() {
+      const res = classifyClientAi(
+        Number(document.getElementById("mlPm25").value), Number(document.getElementById("mlPm10").value),
+        Number(document.getElementById("mlTemp").value), Number(document.getElementById("mlHum").value),
+        Number(document.getElementById("mlCo").value), Number(document.getElementById("mlNo2").value), Number(document.getElementById("mlMq").value)
+      );
+      document.getElementById("mlOutLabel").textContent = res.source;
+      document.getElementById("mlOutConf").textContent = res.conf.toFixed(1) + "%";
+      document.getElementById("mlOutReason").textContent = res.reason;
+      mlProbChart.data.labels = Object.keys(res.probs);
+      mlProbChart.data.datasets[0].data = Object.values(res.probs);
+      mlProbChart.update();
+    }
+
+    function downloadCsv() {
+      const rows = ["Time,AQI,PM2.5,PM10,Temp,Humidity", ...state.history.map(r => `${r.time},${r.aqi},${r.pm25},${r.pm10},${r.temp},${r.hum}`)].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([rows], { type: "text/csv" }));
+      a.download = "smart_aqi_history.csv";
+      a.click();
+    }
+
+    document.getElementById("healthTableBody").innerHTML = AQI_BANDS.map(b => `
+      <tr>
+        <td><span class="status-pill" style="background:${b.bg};color:${b.text};">${b.label}</span></td>
+        <td class="fw-semibold">${b.range}</td>
+        <td class="small">${b.summary}</td>
+        <td class="small text-muted">${b.sens}</td>
+      </tr>`).join("");
+
+    document.getElementById("sidebarToggleBtn").addEventListener("click", () => {
+      document.getElementById("appSidebar").classList.toggle("show");
+    });
+
+    renderAll();
   </script>
 </body>
 </html>
