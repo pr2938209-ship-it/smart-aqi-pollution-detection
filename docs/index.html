@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroSense AI | Smart AQI Monitoring &amp; Pollution Detection Showcase</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #f4f7fb; color: #0f172a; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .saas-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(15,23,42,0.05); }
+    .brand-mark { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg,#0f766e,#0284c7); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-brand { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .btn-brand:hover { background: #0d5e58; color: #fff; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-white border-bottom py-3">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="#">
+        <span class="brand-mark"><i class="bi bi-wind"></i></span>
+        <span>AeroSense AI</span>
+      </a>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection" class="btn btn-outline-dark btn-sm">
+          <i class="bi bi-github me-1"></i>GitHub Repo
+        </a>
+        <a href="https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection/blob/main/Project_Report_Smart_AQI.pdf" class="btn btn-brand btn-sm">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Project Report PDF
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-5">
+    <div class="alert alert-info border small mb-4">
+      <i class="bi bi-info-circle-fill me-1"></i>
+      <strong>GitHub Pages Static UI Preview:</strong> GitHub Pages hosts static HTML/JS only. The full 12-page Python/Django application runs via <code>python app.py</code> or <code>python manage.py runserver</code>, and the companion Streamlit UI runs via <code>streamlit run streamlit_app.py</code>.
+    </div>
+
+    <div class="row g-4 align-items-center mb-5">
+      <div class="col-lg-6">
+        <span class="badge bg-success-subtle text-success mb-2 px-3 py-2">CSRBOX – IBM SkillBuild Internship Project</span>
+        <h1 class="fw-bold display-6 mb-3">AI-Based Smart AQI Monitoring &amp; Pollution Detection</h1>
+        <p class="text-secondary">
+          Full-stack Python &amp; Django environmental SaaS featuring CPCB Indian NAQI classification,
+          Random Forest source attribution (98.54% synthetic test accuracy), simulated/ESP8266 relay purifier automation, and historical CSV reporting.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button class="btn btn-sm btn-outline-success" onclick="setScenario(42,18,38,26,64,'Good','#16a34a','General environmental pollution')">Simulate Good (42)</button>
+          <button class="btn btn-sm btn-outline-warning" onclick="setScenario(185,65,110,30,55,'Moderate','#eab308','General environmental pollution')">Sample Baseline (185)</button>
+          <button class="btn btn-sm btn-outline-danger" onclick="setScenario(348,224,256,39,27,'Very Poor','#ef4444','Fire-related smoke')">Simulate Smoke (348)</button>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="saas-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Live UI Preview</h5>
+            <span id="catBadge" class="badge rounded-pill px-3 py-2" style="background:#fef9c3;color:#a16207;">Moderate</span>
+          </div>
+          <div class="row g-3 align-items-center">
+            <div class="col-sm-5 text-center">
+              <div style="height: 150px;"><canvas id="staticGauge"></canvas></div>
+              <div id="aqiVal" class="fs-2 fw-bold" style="color:#eab308;">185</div>
+              <div class="small text-muted">Indian NAQI</div>
+            </div>
+            <div class="col-sm-7">
+              <div class="row g-2 small">
+                <div class="col-6"><div class="p-2 bg-light rounded">PM2.5<br><strong id="pm25Val">65 µg/m³</strong></div></div>
+                <div class="col-6"><div class="p-2 bg-light rounded">PM10<br><strong id="pm10Val">110 µg/m³</strong></div></div>
+                <div class="col-6"><div class="p-2 bg-light rounded">Temp<br><strong id="tempVal">30°C</strong></div></div>
+                <div class="col-6"><div class="p-2 bg-light rounded">Humidity<br><strong id="humVal">55%</strong></div></div>
+              </div>
+              <div class="mt-2 p-2 rounded bg-warning bg-opacity-10 small">
+                AI Source (Demo): <strong id="aiSource">General environmental pollution</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-4"><div class="saas-card p-3"><strong>98.54% Test Accuracy</strong><div class="small text-muted">Random Forest Classifier on 2,400-row dataset (4 classes).</div></div></div>
+      <div class="col-md-4"><div class="saas-card p-3"><strong>12 Django SaaS Pages</strong><div class="small text-muted">Home, Auth, Dashboard, Live Monitor, AI, Health, Purifier, Alerts, Reports, Devices, Settings.</div></div></div>
+      <div class="col-md-4"><div class="saas-card p-3"><strong>ESP8266 REST APIs</strong><div class="small text-muted">Telemetry upload, latest AQI, device heartbeat, and relay command endpoints.</div></div></div>
+    </div>
+  </main>
+
+  <script>
+    const gauge = new Chart(document.getElementById("staticGauge"), {
+      type: "doughnut",
+      data: { datasets: [{ data: [185, 315], backgroundColor: ["#eab308", "#e2e8f0"], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, rotation: -90, circumference: 180, cutout: "76%", plugins: { legend: { display: false } } }
+    });
+    function setScenario(aqi, pm25, pm10, temp, hum, cat, color, source) {
+      document.getElementById("aqiVal").textContent = aqi;
+      document.getElementById("aqiVal").style.color = color;
+      document.getElementById("catBadge").textContent = cat;
+      document.getElementById("pm25Val").textContent = pm25 + " µg/m³";
+      document.getElementById("pm10Val").textContent = pm10 + " µg/m³";
+      document.getElementById("tempVal").textContent = temp + "°C";
+      document.getElementById("humVal").textContent = hum + "%";
+      document.getElementById("aiSource").textContent = source;
+      gauge.data.datasets[0].data = [aqi, 500 - aqi];
+      gauge.data.datasets[0].backgroundColor = [color, "#e2e8f0"];
+      gauge.update();
+    }
+  </script>
+</body>
+</html>
