@@ -2,6 +2,11 @@
 
 A full-stack Python & Django environmental monitoring platform featuring Indian NAQI classification, live simulated & ESP8266 IoT telemetry, Random Forest pollution source detection, automated relay air purifier control, health insights, alerts, and historical CSV reporting.
 
+## Live Links
+- **GitHub Pages UI**: [https://pr2938209-ship-it.github.io/smart-aqi-pollution-detection/](https://pr2938209-ship-it.github.io/smart-aqi-pollution-detection/)
+- **All-Python Streamlit App**: [https://smart-aqi-pollution-detection.streamlit.app/](https://smart-aqi-pollution-detection.streamlit.app/)
+- **GitHub Repository**: [https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection](https://github.com/pr2938209-ship-it/smart-aqi-pollution-detection)
+
 ## Key Features
 - **100% Python + Django Full Stack**: Django Templates, Bootstrap 5, Chart.js, Django REST Framework, SQLite (development) & MySQL-ready settings.
 - **Indian NAQI Engine (CPCB 0–500)**:
