@@ -1,0 +1,112 @@
+{
+  "accuracy_percent": 98.54,
+  "precision_macro_percent": 98.57,
+  "recall_macro_percent": 98.54,
+  "f1_macro_percent": 98.54,
+  "labels": [
+    "Fire-related smoke",
+    "General environmental pollution",
+    "Industrial emissions",
+    "Vehicle pollution"
+  ],
+  "confusion_matrix": [
+    [
+      120,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      120,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      119,
+      1
+    ],
+    [
+      1,
+      0,
+      5,
+      114
+    ]
+  ],
+  "per_class_metrics": [
+    {
+      "label": "Fire-related smoke",
+      "precision": 99.17,
+      "recall": 100.0,
+      "f1_score": 99.59,
+      "support": 120
+    },
+    {
+      "label": "General environmental pollution",
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1_score": 100.0,
+      "support": 120
+    },
+    {
+      "label": "Industrial emissions",
+      "precision": 95.97,
+      "recall": 99.17,
+      "f1_score": 97.54,
+      "support": 120
+    },
+    {
+      "label": "Vehicle pollution",
+      "precision": 99.13,
+      "recall": 95.0,
+      "f1_score": 97.02,
+      "support": 120
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "pm_ratio",
+      "importance_percent": 23.23
+    },
+    {
+      "feature": "gas_index",
+      "importance_percent": 18.64
+    },
+    {
+      "feature": "co_ppm",
+      "importance_percent": 17.04
+    },
+    {
+      "feature": "mq135_ppm",
+      "importance_percent": 9.89
+    },
+    {
+      "feature": "no2_ppb",
+      "importance_percent": 9.78
+    },
+    {
+      "feature": "pm25",
+      "importance_percent": 9.05
+    },
+    {
+      "feature": "pm10",
+      "importance_percent": 8.13
+    },
+    {
+      "feature": "thermal_dryness",
+      "importance_percent": 3.17
+    },
+    {
+      "feature": "humidity",
+      "importance_percent": 0.79
+    },
+    {
+      "feature": "temperature",
+      "importance_percent": 0.28
+    }
+  ],
+  "evaluation_scope": "Held-out test split (20% of synthetic demo dataset)",
+  "is_synthetic_evaluation": true
+}

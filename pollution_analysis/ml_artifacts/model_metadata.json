@@ -1,0 +1,35 @@
+{
+  "model_type": "RandomForestClassifier",
+  "model_version": "RF-v1.0-SyntheticDemo",
+  "trained_at": "2026-12-21T05:22:41.447171+00:00",
+  "dataset_origin": "SYNTHETIC_DEMO",
+  "is_synthetic_training": true,
+  "train_samples": 1920,
+  "test_samples": 480,
+  "feature_columns": [
+    "pm25",
+    "pm10",
+    "temperature",
+    "humidity",
+    "co_ppm",
+    "no2_ppb",
+    "mq135_ppm",
+    "pm_ratio",
+    "gas_index",
+    "thermal_dryness"
+  ],
+  "classes": [
+    "Fire-related smoke",
+    "General environmental pollution",
+    "Industrial emissions",
+    "Vehicle pollution"
+  ],
+  "hyperparameters": {
+    "n_estimators": 200,
+    "max_depth": 14,
+    "min_samples_split": 4,
+    "min_samples_leaf": 2
+  },
+  "cv_accuracy_mean": 98.28,
+  "cv_accuracy_std": 0.39
+}
