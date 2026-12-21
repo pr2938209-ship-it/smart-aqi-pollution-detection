@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}AI Pollution Source Detection | AeroSense AI{% endblock %}
+{% block page_heading %}AI Pollution Source Detection{% endblock %}
+{% block page_subheading %}Random Forest Classifier for Industrial, Vehicle, Fire Smoke, and General Pollution{% endblock %}
+
+{% block topbar_actions %}
+<form method="post" class="d-inline">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="retrain">
+  <button type="submit" class="btn btn-outline-dark btn-sm">
+    <i class="bi bi-arrow-repeat me-1"></i>Retrain &amp; Evaluate Model
+  </button>
+</form>
+{% endblock %}
+
+{% block content %}
+<!-- Explicit Demo vs Validated Prediction Transparency Banner -->
+<div class="alert {% if active_prediction.is_demo %}alert-warning{% else %}alert-success{% endif %} border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div>
+    <span class="badge {% if active_prediction.is_demo %}badge-demo{% else %}badge-validated{% endif %} me-2">
+      {{ active_prediction.validation_badge }}
+    </span>
+    <span class="small fw-medium">{{ active_prediction.validation_note }}</span>
+  </div>
+  <span class="small text-muted">Model: <code>{{ model_metadata.model_version|default:"RF-v1.0-SyntheticDemo" }}</code></span>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Interactive Prediction Form -->
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Run Source Classification</h6>
+          <small class="text-muted">Test sensor telemetry against the Random Forest pipeline</small>
+        </div>
+      </div>
+      <div class="saas-card-body">
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          <button type="button" class="btn btn-xs btn-outline-secondary btn-sm preset-ml" data-preset="baseline">Sample (185)</button>
+          <button type="button" class="btn btn-xs btn-outline-primary btn-sm preset-ml" data-preset="vehicle">Vehicle Exhaust</button>
+          <button type="button" class="btn btn-xs btn-outline-dark btn-sm preset-ml" data-preset="industrial">Industrial</button>
+          <button type="button" class="btn btn-xs btn-outline-danger btn-sm preset-ml" data-preset="fire">Fire Smoke</button>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="predict">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">PM2.5 (µg/m³)</label>
+              <input type="number" step="0.1" name="pm25" id="mlPm25" class="form-control" value="{{ form_values.pm25 }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">PM10 (µg/m³)</label>
+              <input type="number" step="0.1" name="pm10" id="mlPm10" class="form-control" value="{{ form_values.pm10 }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Temperature (°C)</label>
+              <input type="number" step="0.1" name="temperature" id="mlTemp" class="form-control" value="{{ form_values.temperature }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Humidity (%)</label>
+              <input type="number" step="0.1" name="humidity" id="mlHum" class="form-control" value="{{ form_values.humidity }}" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">CO (ppm)</label>
+              <input type="number" step="0.1" name="co_ppm" id="mlCo" class="form-control" value="{{ form_values.co_ppm }}" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">NO₂ (ppb)</label>
+              <input type="number" step="0.1" name="no2_ppb" id="mlNo2" class="form-control" value="{{ form_values.no2_ppb }}" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">MQ-135 (ppm)</label>
+              <input type="number" step="1" name="mq135_ppm" id="mlMq" class="form-control" value="{{ form_values.mq135_ppm }}" required>
+            </div>
+            <div class="col-12 mt-2">
+              <label class="form-label small fw-semibold">Telemetry Origin</label>
+              <select name="input_origin" class="form-select form-select-sm">
+                <option value="SIMULATED" selected>Simulated / Demonstration Input (Demo Prediction)</option>
+                <option value="VALIDATED">Calibrated Physical Sensor Sample (Note: model trained on synthetic data remains Demo)</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-brand w-100 mt-3">
+            <i class="bi bi-cpu-fill me-1"></i>Classify Pollution Source
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Prediction Output & Probability Distribution -->
+  <div class="col-lg-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Prediction Output &amp; Class Probabilities</h6>
+          <small class="text-muted">Multi-class probability distribution from 200 decision trees</small>
+        </div>
+        {% if active_prediction.is_demo %}
+        <span class="badge badge-demo rounded-pill px-3 py-1">Demo Prediction</span>
+        {% else %}
+        <span class="badge badge-validated rounded-pill px-3 py-1">Validated Prediction</span>
+        {% endif %}
+      </div>
+      <div class="saas-card-body">
+        <div class="p-3 rounded-3 bg-light border mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <div class="text-muted small text-uppercase fw-semibold">Identified Source Category</div>
+            <h4 class="fw-bold mb-1 text-dark">{{ active_prediction.predicted_source }}</h4>
+            <div class="small text-secondary">{{ active_prediction.reasoning }}</div>
+          </div>
+          <div class="text-end">
+            <div class="display-6 fw-bold text-primary">{{ active_prediction.confidence_score|floatformat:1 }}%</div>
+            <div class="text-muted small">Model Confidence</div>
+          </div>
+        </div>
+
+        <div style="height: 215px;">
+          <canvas id="mlProbabilityChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Model Evaluation Metrics & Feature Importances -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Random Forest Model Evaluation</h6>
+          <small class="text-muted">{{ evaluation_metrics.evaluation_scope|default:"Held-out 20% evaluation split" }}</small>
+        </div>
+        <span class="badge bg-light text-dark border">
+          {{ model_metadata.train_samples|default:1920 }} Train / {{ model_metadata.test_samples|default:480 }} Test
+        </span>
+      </div>
+      <div class="saas-card-body">
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-3">
+            <div class="p-2 rounded-3 bg-light">
+              <div class="fw-bold fs-5 text-success">{{ evaluation_metrics.accuracy_percent|default:0 }}%</div>
+              <div class="text-muted" style="font-size:0.72rem;">Test Accuracy</div>
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="p-2 rounded-3 bg-light">
+              <div class="fw-bold fs-5 text-primary">{{ model_metadata.cv_accuracy_mean|default:0 }}%</div>
+              <div class="text-muted" style="font-size:0.72rem;">5-Fold CV</div>
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="p-2 rounded-3 bg-light">
+              <div class="fw-bold fs-5">{{ evaluation_metrics.precision_macro_percent|default:0 }}%</div>
+              <div class="text-muted" style="font-size:0.72rem;">Precision</div>
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="p-2 rounded-3 bg-light">
+              <div class="fw-bold fs-5">{{ evaluation_metrics.f1_macro_percent|default:0 }}%</div>
+              <div class="text-muted" style="font-size:0.72rem;">Macro F1</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-saas mb-0">
+            <thead>
+              <tr>
+                <th>Pollution Class</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1</th>
+                <th>Support</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in evaluation_metrics.per_class_metrics %}
+              <tr>
+                <td class="fw-semibold">{{ row.label }}</td>
+                <td>{{ row.precision }}%</td>
+                <td>{{ row.recall }}%</td>
+                <td>{{ row.f1_score }}%</td>
+                <td>{{ row.support }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Feature Importance Ranking</h6>
+          <small class="text-muted">Engineered + raw telemetry contributions</small>
+        </div>
+      </div>
+      <div class="saas-card-body">
+        <div style="height: 270px;">
+          <canvas id="featureImportanceChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Predictions Log -->
+<div class="saas-card">
+  <div class="saas-card-header">
+    <h6 class="fw-bold mb-0">Recent AI Classification History</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Node</th>
+          <th>Predicted Source</th>
+          <th>Confidence</th>
+          <th>Prediction Type</th>
+          <th>Key Reasoning</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent_predictions %}
+        <tr>
+          <td class="text-muted">{{ item.created_at|date:"d M, H:i" }}</td>
+          <td>{{ item.device.device_id|default:"Manual" }}</td>
+          <td class="fw-semibold">{{ item.predicted_source }}</td>
+          <td>{{ item.confidence_score|floatformat:1 }}%</td>
+          <td>
+            {% if item.is_demo %}
+            <span class="badge badge-demo rounded-pill">Demo Prediction</span>
+            {% else %}
+            <span class="badge badge-validated rounded-pill">Validated</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ item.reasoning|truncatechars:78 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No predictions logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const probData = {{ probabilities_json|safe }};
+  const featData = {{ feature_importances_json|safe }};
+
+  new Chart(document.getElementById("mlProbabilityChart"), {
+    type: "bar",
+    data: {
+      labels: Object.keys(probData),
+      datasets: [{
+        label: "Class Probability (%)",
+        data: Object.values(probData),
+        backgroundColor: ["#0f766e", "#0284c7", "#f97316", "#64748b"],
+        borderRadius: 8,
+        barThickness: 28,
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { min: 0, max: 100, grid: { color: "#f1f5f9" } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  if (featData.length) {
+    new Chart(document.getElementById("featureImportanceChart"), {
+      type: "bar",
+      data: {
+        labels: featData.map(f => f.feature),
+        datasets: [{
+          label: "Importance (%)",
+          data: featData.map(f => f.importance_percent),
+          backgroundColor: "#0284c7",
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, grid: { color: "#f1f5f9" } },
+          y: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  const presets = {
+    baseline: { pm25: 65, pm10: 110, temp: 30, hum: 55, co: 2.4, no2: 48, mq: 690 },
+    vehicle:  { pm25: 82, pm10: 132, temp: 31, hum: 52, co: 7.8, no2: 96, mq: 780 },
+    industrial: { pm25: 135, pm10: 278, temp: 33, hum: 46, co: 3.1, no2: 132, mq: 1160 },
+    fire:     { pm25: 224, pm10: 256, temp: 39, hum: 27, co: 14.5, no2: 52, mq: 1220 },
+  };
+  document.querySelectorAll(".preset-ml").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = presets[btn.dataset.preset];
+      if (!p) return;
+      document.getElementById("mlPm25").value = p.pm25;
+      document.getElementById("mlPm10").value = p.pm10;
+      document.getElementById("mlTemp").value = p.temp;
+      document.getElementById("mlHum").value = p.hum;
+      document.getElementById("mlCo").value = p.co;
+      document.getElementById("mlNo2").value = p.no2;
+      document.getElementById("mlMq").value = p.mq;
+    });
+  });
+</script>
+{% endblock %}

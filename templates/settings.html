@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}User Settings | AeroSense AI{% endblock %}
+{% block page_heading %}User Settings &amp; Preferences{% endblock %}
+{% block page_subheading %}Manage your profile, health sensitivity, alert thresholds, and units{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h6 class="fw-bold mb-0">Profile &amp; Alert Configuration</h6>
+      </div>
+      <div class="saas-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">First Name</label>
+              {{ form.first_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Last Name</label>
+              {{ form.last_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address</label>
+              {{ form.email }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Phone Number</label>
+              {{ form.phone }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Organization</label>
+              {{ form.organization }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Primary Location</label>
+              {{ form.location }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Health Sensitivity</label>
+              {{ form.health_sensitivity }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">AQI Alert Threshold</label>
+              {{ form.aqi_alert_threshold }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Temperature Unit</label>
+              {{ form.preferred_temp_unit }}
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch mb-2">
+                {{ form.email_alerts }}
+                <label class="form-check-label small fw-medium" for="{{ form.email_alerts.id_for_label }}">
+                  Enable high-AQI email alert notifications
+                </label>
+              </div>
+              <div class="form-check form-switch">
+                {{ form.browser_notifications }}
+                <label class="form-check-label small fw-medium" for="{{ form.browser_notifications.id_for_label }}">
+                  Show dashboard notification badge &amp; sound warnings
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-brand mt-4 px-4">
+            <i class="bi bi-check2-circle me-1"></i>Save Preferences
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h6 class="fw-bold mb-0">Account Summary</h6>
+      </div>
+      <div class="saas-card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span class="avatar-circle" style="width:52px;height:52px;font-size:1.1rem;">{{ request.user.avatar_initials }}</span>
+          <div>
+            <div class="fw-bold">{{ request.user.get_full_name|default:request.user.username }}</div>
+            <div class="text-muted small">@{{ request.user.username }} · {{ request.user.get_role_display }}</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-3 bg-light small">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Date Joined:</span>
+            <span class="fw-semibold">{{ request.user.date_joined|date:"d M Y" }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Health Profile:</span>
+            <span class="fw-semibold">{{ request.user.get_health_sensitivity_display }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Alert Trigger:</span>
+            <span class="fw-semibold">AQI ≥ {{ request.user.aqi_alert_threshold }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

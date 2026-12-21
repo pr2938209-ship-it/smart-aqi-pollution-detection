@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Alerts &amp; Notifications | AeroSense AI{% endblock %}
+{% block page_heading %}Alerts &amp; Notifications{% endblock %}
+{% block page_subheading %}Real-time AQI threshold breaches, AI hazard notices, and IoT node health events{% endblock %}
+
+{% block topbar_actions %}
+<form method="post" class="d-inline">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="mark_all_read">
+  <button type="submit" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-check2-all me-1"></i>Mark All Read
+  </button>
+</form>
+<form method="post" class="d-inline">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="clear_read">
+  <button type="submit" class="btn btn-outline-danger btn-sm">
+    Clear Acknowledged
+  </button>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Alerts</div>
+      <div class="kpi-value mt-1">{{ counts.total }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Unread Notices</div>
+      <div class="kpi-value mt-1 text-primary">{{ counts.unread }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">High / Critical</div>
+      <div class="kpi-value mt-1 text-danger">{{ counts.critical_high }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Acknowledged</div>
+      <div class="kpi-value mt-1 text-success">{{ counts.acknowledged }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="saas-card">
+  <div class="saas-card-header flex-wrap">
+    <h6 class="fw-bold mb-0">Notification Feed</h6>
+    <div class="btn-group btn-group-sm">
+      <a href="?severity=ALL" class="btn {% if severity_filter == 'ALL' %}btn-dark{% else %}btn-outline-secondary{% endif %}">All</a>
+      <a href="?severity=CRITICAL" class="btn {% if severity_filter == 'CRITICAL' %}btn-danger{% else %}btn-outline-secondary{% endif %}">Critical</a>
+      <a href="?severity=HIGH" class="btn {% if severity_filter == 'HIGH' %}btn-warning{% else %}btn-outline-secondary{% endif %}">High</a>
+      <a href="?severity=WARNING" class="btn {% if severity_filter == 'WARNING' %}btn-info{% else %}btn-outline-secondary{% endif %}">Warning</a>
+      <a href="?severity=INFO" class="btn {% if severity_filter == 'INFO' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Info</a>
+    </div>
+  </div>
+
+  <div class="list-group list-group-flush">
+    {% for alert in alerts_list %}
+    <div class="list-group-item p-3 {% if not alert.is_read %}bg-primary bg-opacity-10{% endif %}">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge {% if alert.severity == 'CRITICAL' or alert.severity == 'HIGH' %}bg-danger{% elif alert.severity == 'WARNING' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+              {{ alert.severity }}
+            </span>
+            <span class="badge bg-light text-dark border">{{ alert.get_category_display }}</span>
+            {% if alert.device %}
+            <span class="small text-muted">{{ alert.device.device_id }}</span>
+            {% endif %}
+            {% if alert.aqi_value %}
+            <span class="small fw-semibold">AQI {{ alert.aqi_value }}</span>
+            {% endif %}
+          </div>
+          <h6 class="fw-bold mb-1">{{ alert.title }}</h6>
+          <p class="small text-secondary mb-0">{{ alert.message }}</p>
+        </div>
+
+        <div class="text-end">
+          <div class="small text-muted mb-2">{{ alert.created_at|date:"d M Y, H:i" }}</div>
+          {% if not alert.is_acknowledged %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="acknowledge">
+            <input type="hidden" name="alert_id" value="{{ alert.id }}">
+            <button type="submit" class="btn btn-sm btn-outline-success">
+              <i class="bi bi-check-lg me-1"></i>Acknowledge
+            </button>
+          </form>
+          {% else %}
+          <span class="badge bg-success-subtle text-success"><i class="bi bi-check2-circle me-1"></i>Acknowledged</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="p-5 text-center text-muted">No alerts match the selected filter.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}AeroSense AI — Smart AQI Monitoring &amp; Pollution Detection System{% endblock %}
+
+{% block shell %}
+<nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-3">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2 fw-bold brand-font" href="{% url 'home' %}">
+      <span class="brand-mark"><i class="bi bi-wind"></i></span>
+      <span>AeroSense AI</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="publicNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+        <li class="nav-item"><a class="nav-link fw-medium" href="#features">Platform</a></li>
+        <li class="nav-item"><a class="nav-link fw-medium" href="#aqi-scale">Indian AQI Scale</a></li>
+        <li class="nav-item"><a class="nav-link fw-medium" href="#architecture">IoT &amp; AI Stack</a></li>
+        {% if user.is_authenticated %}
+        <li class="nav-item">
+          <a href="{% url 'dashboard' %}" class="btn btn-brand px-3">
+            <i class="bi bi-grid-1x2-fill me-1"></i>Open Dashboard
+          </a>
+        </li>
+        {% else %}
+        <li class="nav-item"><a href="{% url 'login' %}" class="btn btn-outline-secondary px-3">Sign In</a></li>
+        <li class="nav-item"><a href="{% url 'register' %}" class="btn btn-brand px-3">Get Started</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<section class="hero-surface py-5">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="status-pill bg-success bg-opacity-10 text-success mb-3">
+          <span class="pulse-dot bg-success"></span>
+          Python Django + Random Forest + ESP8266 Telemetry
+        </span>
+        <h1 class="display-5 fw-bold mb-3">
+          Intelligent Air Quality Monitoring &amp; Source Attribution
+        </h1>
+        <p class="lead text-secondary mb-4">
+          Real-time Indian NAQI tracking, Random Forest pollution source detection,
+          automated relay air purifier control, and ESP8266 hardware integration — built
+          entirely in Python and Django.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}" class="btn btn-brand btn-lg px-4">
+            Launch Live Console <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          {% else %}
+          <a href="{% url 'login' %}" class="btn btn-brand btn-lg px-4">
+            Open Demo Dashboard <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          <a href="{% url 'register' %}" class="btn btn-outline-dark btn-lg px-4">
+            Create Account
+          </a>
+          {% endif %}
+        </div>
+        <div class="row g-3 mt-4 pt-2">
+          <div class="col-4">
+            <div class="fw-bold fs-4">{{ device_count }} Nodes</div>
+            <div class="text-muted small">ESP8266 &amp; Simulated</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold fs-4">4 Sources</div>
+            <div class="text-muted small">Random Forest AI</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold fs-4">Auto Relay</div>
+            <div class="text-muted small">Smart Purifier Loop</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="saas-card p-4 shadow-sm">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <div class="text-muted small fw-semibold text-uppercase">Live Station Snapshot</div>
+              <div class="fw-bold">Indoor Smart Lab Station (ESP8266-NODE-01)</div>
+            </div>
+            <span class="status-pill" style="background:{{ category_meta.badge_bg }};color:{{ category_meta.badge_text }};">
+              {{ category_meta.label }}
+            </span>
+          </div>
+
+          <div class="row g-3 align-items-center mb-3">
+            <div class="col-sm-5 text-center border-end">
+              <div class="text-muted small fw-semibold">Current AQI</div>
+              <div class="display-3 fw-bold" style="color: {{ category_meta.color_hex }};">
+                {{ latest_reading.aqi|default:185 }}
+              </div>
+              <div class="small text-muted">Indian CPCB Scale (0–500)</div>
+            </div>
+            <div class="col-sm-7">
+              <div class="row g-2">
+                <div class="col-6">
+                  <div class="p-2 rounded-3 bg-light">
+                    <div class="text-muted" style="font-size:0.75rem;">PM2.5</div>
+                    <div class="fw-bold fs-5">{{ latest_reading.pm25|default:65 }} <span class="fs-6 fw-normal text-muted">µg/m³</span></div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="p-2 rounded-3 bg-light">
+                    <div class="text-muted" style="font-size:0.75rem;">PM10</div>
+                    <div class="fw-bold fs-5">{{ latest_reading.pm10|default:110 }} <span class="fs-6 fw-normal text-muted">µg/m³</span></div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="p-2 rounded-3 bg-light">
+                    <div class="text-muted" style="font-size:0.75rem;">Temperature</div>
+                    <div class="fw-bold fs-5">{{ latest_reading.temperature|default:30 }}°C</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="p-2 rounded-3 bg-light">
+                    <div class="text-muted" style="font-size:0.75rem;">Humidity</div>
+                    <div class="fw-bold fs-5">{{ latest_reading.humidity|default:55 }}%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center pt-3 border-top small">
+            <span>
+              <i class="bi bi-fan text-success me-1"></i>
+              Purifier: <strong>{% if purifier.is_on %}ON ({{ purifier.mode }}){% else %}STANDBY{% endif %}</strong>
+            </span>
+            <span class="text-muted">Simulated / ESP8266 Ready</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold">Enterprise Environmental Intelligence</h2>
+      <p class="text-secondary">End-to-end telemetry, ML source attribution, and automated purification.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon-box bg-success bg-opacity-10 text-success mb-3"><i class="bi bi-activity"></i></div>
+          <h5 class="fw-bold">Real-Time AQI Telemetry</h5>
+          <p class="text-secondary small mb-0">Live circular gauges, multi-pollutant trend graphs, and simulator mode for instant lab testing without hardware.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary mb-3"><i class="bi bi-cpu-fill"></i></div>
+          <h5 class="fw-bold">Random Forest Classifier</h5>
+          <p class="text-secondary small mb-0">Distinguishes Industrial, Vehicle, Fire smoke, and General pollution with explicit Demo vs Validated prediction tagging.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon-box bg-info bg-opacity-10 text-info mb-3"><i class="bi bi-fan"></i></div>
+          <h5 class="fw-bold">Smart Purifier Relay</h5>
+          <p class="text-secondary small mb-0">Automatic threshold triggering with hysteresis protection, manual fan overrides, and ESP8266 relay polling endpoints.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon-box bg-warning bg-opacity-10 text-warning mb-3"><i class="bi bi-bell-fill"></i></div>
+          <h5 class="fw-bold">Alerts &amp; CSV Reports</h5>
+          <p class="text-secondary small mb-0">Instant severity alerts, personalized medical guidance, historical analytics, and one-click CSV dataset export.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="aqi-scale" class="py-5 bg-white border-top border-bottom">
+  <div class="container">
+    <div class="text-center mb-4">
+      <h2 class="fw-bold">Indian National AQI Classification</h2>
+      <p class="text-secondary">Standardized 6-band CPCB color indicators integrated across every dashboard module.</p>
+    </div>
+    <div class="row g-3">
+      {% for band in aqi_legend %}
+      <div class="col-md-4 col-lg-2">
+        <div class="saas-card p-3 h-100 text-center" style="border-top: 4px solid {{ band.color }};">
+          <div class="fw-bold mb-1" style="color: {{ band.color }};">{{ band.label }}</div>
+          <div class="badge rounded-pill mb-2" style="background:{{ band.badge_bg }};color:{{ band.badge_text }};">{{ band.range }}</div>
+          <p class="text-muted mb-0" style="font-size: 0.76rem;">{{ band.health_summary }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="architecture" class="py-5">
+  <div class="container">
+    <div class="saas-card p-4 p-lg-5">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <h3 class="fw-bold mb-2">ESP8266 IoT + Django REST Architecture</h3>
+          <p class="text-secondary mb-3">
+            Hardware nodes equipped with PMS5003 PM2.5, MQ-135 gas, DHT22, 16x2 I2C LCD, RGB LEDs, Buzzer, and an opto-isolated Relay exchange JSON over HTTP REST APIs.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-light text-dark border px-3 py-2">POST /api/sensors/upload/</span>
+            <span class="badge bg-light text-dark border px-3 py-2">GET /api/sensors/latest/</span>
+            <span class="badge bg-light text-dark border px-3 py-2">GET /api/purifier/command/</span>
+            <span class="badge bg-light text-dark border px-3 py-2">POST /api/sensors/device-status/</span>
+          </div>
+        </div>
+        <div class="col-lg-5 text-lg-end">
+          <a href="{% url 'login' %}" class="btn btn-brand btn-lg px-4">
+            Access Full Platform <i class="bi bi-box-arrow-in-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="py-4 bg-white border-top text-center text-muted small">
+  <div class="container">
+    AeroSense AI · Smart AQI Monitoring &amp; Pollution Detection System · Python, Django, DRF &amp; Scikit-Learn
+  </div>
+</footer>
+{% endblock %}

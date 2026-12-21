@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Air Purifier Control | AeroSense AI{% endblock %}
+{% block page_heading %}Smart Air Purifier Control{% endblock %}
+{% block page_subheading %}Simulated &amp; ESP8266 relay-driven air purification with configurable AQI threshold{% endblock %}
+
+{% block topbar_actions %}
+<form method="get" class="d-flex align-items-center gap-2">
+  <select name="device" class="form-select form-select-sm" onchange="this.form.submit()">
+    {% for dev in devices %}
+    <option value="{{ dev.device_id }}" {% if dev.device_id == device.device_id %}selected{% endif %}>
+      {{ dev.name }} ({{ dev.device_id }})
+    </option>
+    {% endfor %}
+  </select>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <!-- Purifier Status & Quick Manual/Auto Actions -->
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Purifier Relay Unit — {{ device.device_id }}</h6>
+          <small class="text-muted">Relay Pin: {{ purifier.relay_pin }}</small>
+        </div>
+        <span class="badge {% if purifier.simulation_mode %}badge-demo{% else %}badge-validated{% endif %} rounded-pill px-3 py-1">
+          {% if purifier.simulation_mode %}Simulated Relay Mode{% else %}ESP8266 Hardware Relay{% endif %}
+        </span>
+      </div>
+      <div class="saas-card-body text-center">
+        <div class="py-3">
+          <div class="purifier-fan-orb mx-auto mb-3 {% if purifier.is_on %}bg-success bg-opacity-10 text-success spinning{% else %}bg-secondary bg-opacity-10 text-secondary{% endif %}">
+            <i class="bi bi-fan"></i>
+          </div>
+          <h3 class="fw-bold mb-1">
+            {% if purifier.is_on %}
+            <span class="text-success">Purifier ON</span>
+            {% else %}
+            <span class="text-secondary">Purifier OFF (Standby)</span>
+            {% endif %}
+          </h3>
+          <p class="text-muted small mb-3">
+            Mode: <strong>{{ purifier.get_mode_display }}</strong> ·
+            Fan Speed: <strong>{{ purifier.fan_speed }}</strong> ·
+            Live AQI: <strong style="color:{{ category_meta.color_hex }};">{{ latest_reading.aqi|default:185 }}</strong>
+          </p>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="device_id" value="{{ device.device_id }}">
+              <input type="hidden" name="action" value="set_mode_auto">
+              <button type="submit" class="btn w-100 {% if purifier.mode == 'AUTO' %}btn-brand{% else %}btn-outline-secondary{% endif %}">
+                <i class="bi bi-magic me-1"></i>Automatic Mode
+              </button>
+            </form>
+          </div>
+          <div class="col-6">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="device_id" value="{{ device.device_id }}">
+              <input type="hidden" name="action" value="set_mode_manual">
+              <button type="submit" class="btn w-100 {% if purifier.mode == 'MANUAL' %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+                <i class="bi bi-sliders me-1"></i>Manual Mode
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="row g-2 pt-2 border-top">
+          <div class="col-sm-7">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="device_id" value="{{ device.device_id }}">
+              <input type="hidden" name="action" value="turn_on">
+              <select name="fan_speed" class="form-select form-select-sm" style="max-width: 115px;">
+                <option value="LOW" {% if purifier.fan_speed == 'LOW' %}selected{% endif %}>Low</option>
+                <option value="MEDIUM" {% if purifier.fan_speed == 'MEDIUM' %}selected{% endif %}>Medium</option>
+                <option value="HIGH" {% if purifier.fan_speed == 'HIGH' %}selected{% endif %}>High</option>
+                <option value="TURBO" {% if purifier.fan_speed == 'TURBO' %}selected{% endif %}>Turbo</option>
+              </select>
+              <button type="submit" class="btn btn-success flex-grow-1">
+                <i class="bi bi-power me-1"></i>Turn ON
+              </button>
+            </form>
+          </div>
+          <div class="col-sm-5">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="device_id" value="{{ device.device_id }}">
+              <input type="hidden" name="action" value="turn_off">
+              <button type="submit" class="btn btn-outline-danger w-100">
+                <i class="bi bi-power me-1"></i>Turn OFF
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configurable Threshold & Hardware API Preview -->
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Automation Threshold &amp; ESP8266 Interface</h6>
+          <small class="text-muted">Configure auto-activation AQI trigger and relay mode</small>
+        </div>
+      </div>
+      <div class="saas-card-body">
+        <form method="post" class="mb-4">
+          {% csrf_token %}
+          <input type="hidden" name="device_id" value="{{ device.device_id }}">
+          <input type="hidden" name="action" value="update_config">
+
+          <label class="form-label fw-semibold small d-flex justify-content-between">
+            <span>AQI Activation Threshold (Auto Mode)</span>
+            <span class="badge bg-primary" id="thresholdPreview">{{ purifier.aqi_threshold }} AQI</span>
+          </label>
+          <input type="range" class="form-range" min="50" max="400" step="5"
+                 value="{{ purifier.aqi_threshold }}" id="thresholdRange"
+                 oninput="document.getElementById('thresholdInput').value=this.value;document.getElementById('thresholdPreview').textContent=this.value+' AQI';">
+
+          <div class="row g-2 align-items-center mt-2">
+            <div class="col-sm-5">
+              <input type="number" name="aqi_threshold" id="thresholdInput" min="50" max="400"
+                     class="form-control" value="{{ purifier.aqi_threshold }}"
+                     oninput="document.getElementById('thresholdRange').value=this.value;document.getElementById('thresholdPreview').textContent=this.value+' AQI';">
+            </div>
+            <div class="col-sm-7">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="simulation_mode" id="simModeCheck" {% if purifier.simulation_mode %}checked{% endif %}>
+                <label class="form-check-label small fw-medium" for="simModeCheck">
+                  Simulated Control (Uncheck when ESP8266 relay is wired)
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-brand w-100 mt-3">
+            Save Purifier Configuration
+          </button>
+        </form>
+
+        <div class="p-3 rounded-3 bg-light border">
+          <div class="fw-semibold small mb-1"><i class="bi bi-cpu me-1"></i>ESP8266 Relay Command Endpoint</div>
+          <code class="d-block small mb-2">GET /api/purifier/command/?device_id={{ device.device_id }}</code>
+          <div class="small text-muted">
+            Current JSON response for ESP8266: <code>{"command": "{{ purifier.status_label }}", "mode": "{{ purifier.mode }}", "fan_speed": "{{ purifier.fan_speed }}"}</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Purifier Command Audit Log -->
+<div class="saas-card">
+  <div class="saas-card-header">
+    <h6 class="fw-bold mb-0">Purifier State &amp; Command History</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Command</th>
+          <th>Mode</th>
+          <th>Fan Speed</th>
+          <th>AQI at Trigger</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in command_logs %}
+        <tr>
+          <td class="text-muted">{{ log.created_at|date:"d M Y, H:i:s" }}</td>
+          <td>
+            <span class="badge {% if log.command == 'ON' %}bg-success{% else %}bg-secondary{% endif %}">
+              {{ log.command }}
+            </span>
+          </td>
+          <td>{{ log.mode }}</td>
+          <td>{{ log.fan_speed }}</td>
+          <td class="fw-semibold">{{ log.aqi_at_trigger|default:"—" }}</td>
+          <td class="small">{{ log.trigger_reason }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No purifier transitions recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

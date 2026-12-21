@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Health Insights | AeroSense AI{% endblock %}
+{% block page_heading %}Health Insights &amp; Medical Guidance{% endblock %}
+{% block page_subheading %}Actionable respiratory guidance calibrated to your profile and Indian NAQI status{% endblock %}
+
+{% block content %}
+<div class="saas-card p-4 mb-4" style="border-left: 6px solid {{ category_meta.color_hex }};">
+  <div class="row align-items-center g-3">
+    <div class="col-md-8">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="status-pill" style="background:{{ category_meta.badge_bg }};color:{{ category_meta.badge_text }};">
+          Current AQI: {{ latest_reading.aqi|default:185 }} · {{ category_meta.label }}
+        </span>
+        <span class="badge bg-light text-dark border">Your Profile: {{ user_sensitivity }}</span>
+      </div>
+      <h4 class="fw-bold mb-1">{{ category_meta.health_summary }}</h4>
+      <p class="text-secondary mb-0">{{ category_meta.advisory_general }}</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+      <div class="p-3 rounded-3 bg-light d-inline-block text-start">
+        <div class="small text-muted">Recommended Purifier Mode</div>
+        <div class="fw-bold fs-5 text-primary">{{ category_meta.recommended_purifier_speed }}</div>
+        <a href="{% url 'purifier' %}" class="small text-decoration-none">Open Purifier Controls →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for tip in exposure_tips %}
+  <div class="col-md-6">
+    <div class="kpi-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi {{ tip.icon }}"></i></span>
+          <h6 class="fw-bold mb-0">{{ tip.group }}</h6>
+        </div>
+        <span class="badge bg-warning-subtle text-warning-emphasis px-2 py-1">{{ tip.risk }} Risk</span>
+      </div>
+      <p class="text-secondary small mb-0">{{ tip.advice }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="saas-card">
+  <div class="saas-card-header">
+    <div>
+      <h6 class="fw-bold mb-0">Indian National Air Quality Index (NAQI) Health Matrix</h6>
+      <small class="text-muted">Official 6-level CPCB classification bands and sensitive-group precautions</small>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>AQI Range</th>
+          <th>General Impact</th>
+          <th>Sensitive Group Guidance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for band in aqi_legend %}
+        <tr {% if band.label == category_meta.label %}class="table-active"{% endif %}>
+          <td>
+            <span class="status-pill" style="background:{{ band.badge_bg }};color:{{ band.badge_text }};">
+              <span class="rounded-circle d-inline-block" style="width:8px;height:8px;background:{{ band.color }};"></span>
+              {{ band.label }}
+            </span>
+          </td>
+          <td class="fw-semibold">{{ band.range }}</td>
+          <td class="small">{{ band.health_summary }}</td>
+          <td class="small text-muted">{{ band.advisory_sensitive }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

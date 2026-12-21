@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+{% block title %}Main Dashboard | AeroSense AI{% endblock %}
+{% block page_heading %}Main Environmental Dashboard{% endblock %}
+{% block page_subheading %}Real-time AQI telemetry, AI source diagnostics, and automated purifier overview{% endblock %}
+
+{% block topbar_actions %}
+<form method="get" class="d-none d-md-flex align-items-center gap-2">
+  <select name="device" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width: 210px;">
+    {% for dev in devices %}
+    <option value="{{ dev.device_id }}" {% if primary_device and dev.device_id == primary_device.device_id %}selected{% endif %}>
+      {{ dev.name }} ({{ dev.device_id }})
+    </option>
+    {% endfor %}
+  </select>
+</form>
+
+<form method="post" action="{% url 'simulate_reading' %}" class="d-inline">
+  {% csrf_token %}
+  <input type="hidden" name="device_id" value="{{ primary_device.device_id }}">
+  <input type="hidden" name="scenario" value="auto">
+  <button type="submit" class="btn btn-brand btn-sm">
+    <i class="bi bi-lightning-charge-fill me-1"></i>Simulate Reading
+  </button>
+</form>
+{% endblock %}
+
+{% block content %}
+<!-- Top KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Current AQI</span>
+        <span class="status-pill" style="background:{{ category_meta.badge_bg }};color:{{ category_meta.badge_text }};">
+          {{ category_meta.label }}
+        </span>
+      </div>
+      <div class="d-flex align-items-baseline gap-2">
+        <span class="kpi-value" style="color:{{ category_meta.color_hex }};">
+          {{ latest_reading.aqi|default:185 }}
+        </span>
+        <span class="text-muted small">/ 500 NAQI</span>
+      </div>
+      <div class="small text-muted mt-2">{{ category_meta.health_summary|truncatechars:62 }}</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Particulate Matter</span>
+        <span class="kpi-icon-box bg-primary bg-opacity-10 text-primary" style="width:36px;height:36px;font-size:1rem;">
+          <i class="bi bi-cloud-haze2-fill"></i>
+        </span>
+      </div>
+      <div class="d-flex align-items-baseline gap-3">
+        <div>
+          <span class="kpi-value">{{ latest_reading.pm25|floatformat:0|default:65 }}</span>
+          <span class="text-muted small">µg/m³</span>
+          <div class="text-muted" style="font-size:0.74rem;">PM2.5 Fine</div>
+        </div>
+        <div class="border-start ps-3">
+          <span class="kpi-value">{{ latest_reading.pm10|floatformat:0|default:110 }}</span>
+          <span class="text-muted small">µg/m³</span>
+          <div class="text-muted" style="font-size:0.74rem;">PM10 Coarse</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Ambient Climate</span>
+        <span class="kpi-icon-box bg-info bg-opacity-10 text-info" style="width:36px;height:36px;font-size:1rem;">
+          <i class="bi bi-thermometer-half"></i>
+        </span>
+      </div>
+      <div class="d-flex align-items-baseline gap-3">
+        <div>
+          <span class="kpi-value">{{ latest_reading.temperature|floatformat:0|default:30 }}°C</span>
+          <div class="text-muted" style="font-size:0.74rem;">Temperature</div>
+        </div>
+        <div class="border-start ps-3">
+          <span class="kpi-value">{{ latest_reading.humidity|floatformat:0|default:55 }}%</span>
+          <div class="text-muted" style="font-size:0.74rem;">Humidity</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Purifier &amp; Sensor Node</span>
+        <span class="status-pill {% if primary_device.is_connected %}bg-success bg-opacity-10 text-success{% else %}bg-secondary bg-opacity-10 text-secondary{% endif %}">
+          <span class="pulse-dot {% if primary_device.is_connected %}bg-success{% else %}bg-secondary{% endif %}"></span>
+          {{ primary_device.get_connection_status_display }}
+        </span>
+      </div>
+      <div class="d-flex align-items-center justify-content-between mt-1">
+        <div>
+          <div class="kpi-value fs-4">
+            {% if purifier and purifier.is_on %}
+            <span class="text-success">Purifier ON</span>
+            {% else %}
+            <span class="text-secondary">Purifier OFF</span>
+            {% endif %}
+          </div>
+          <div class="text-muted small">
+            {{ purifier.get_mode_display|default:"Automatic" }} · Threshold {{ purifier.aqi_threshold|default:150 }}
+          </div>
+        </div>
+        <a href="{% url 'purifier' %}" class="btn btn-sm btn-outline-secondary">Control</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gauge + Pollution Trend Graph -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">AQI Circular Gauge</h6>
+          <small class="text-muted">Indian NAQI Status Indicator</small>
+        </div>
+        <form method="post" action="{% url 'simulate_reading' %}">
+          {% csrf_token %}
+          <input type="hidden" name="device_id" value="{{ primary_device.device_id }}">
+          <input type="hidden" name="scenario" value="baseline">
+          <button type="submit" class="btn btn-sm btn-light border" title="Reset to sample 185 baseline">
+            Reset 185
+          </button>
+        </form>
+      </div>
+      <div class="saas-card-body text-center">
+        <div class="aqi-gauge-wrap">
+          <canvas id="aqiGaugeChart"></canvas>
+          <div class="aqi-gauge-center">
+            <div class="aqi-gauge-number" style="color:{{ category_meta.color_hex }};">
+              {{ latest_reading.aqi|default:185 }}
+            </div>
+            <div class="fw-semibold small" style="color:{{ category_meta.color_hex }};">
+              {{ category_meta.label }}
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between text-muted small mt-3 pt-3 border-top">
+          <span>0 Good</span>
+          <span>100 Satis.</span>
+          <span>200 Mod.</span>
+          <span>300 Poor</span>
+          <span>500 Sev.</span>
+        </div>
+
+        <div class="mt-3 p-2 rounded-3 bg-light text-start small">
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">CO / NO₂ / MQ-135:</span>
+            <span class="fw-semibold">
+              {{ latest_reading.co_ppm|default:2.4 }} ppm · {{ latest_reading.no2_ppb|default:48 }} ppb · {{ latest_reading.mq135_ppm|default:690 }} ppm
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Pollution Trend Graph</h6>
+          <small class="text-muted">AQI, PM2.5, and PM10 trajectory for {{ primary_device.device_id }}</small>
+        </div>
+        <a href="{% url 'monitoring' %}" class="btn btn-sm btn-outline-primary">
+          Live Monitor <i class="bi bi-arrow-up-right ms-1"></i>
+        </a>
+      </div>
+      <div class="saas-card-body">
+        <div style="height: 270px;">
+          <canvas id="dashboardTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AI Source Detection + Sensor Status Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">AI Pollution Source Detection</h6>
+          <small class="text-muted">Random Forest Classifier Output</small>
+        </div>
+        {% if latest_prediction and not latest_prediction.is_demo %}
+        <span class="badge badge-validated rounded-pill px-2 py-1">Validated Prediction</span>
+        {% else %}
+        <span class="badge badge-demo rounded-pill px-2 py-1">Demo Prediction</span>
+        {% endif %}
+      </div>
+      <div class="saas-card-body">
+        {% if latest_prediction %}
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div>
+            <div class="text-muted small">Estimated Dominant Source</div>
+            <h5 class="fw-bold mb-0 text-dark">{{ latest_prediction.predicted_source }}</h5>
+          </div>
+          <div class="text-end">
+            <div class="fw-bold fs-4 text-primary">{{ latest_prediction.confidence_score|floatformat:1 }}%</div>
+            <div class="text-muted" style="font-size:0.74rem;">Confidence</div>
+          </div>
+        </div>
+        <p class="small text-secondary mb-3">{{ latest_prediction.reasoning }}</p>
+        <div class="mb-3">
+          {% for label, pct in latest_prediction.probabilities.items %}
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{{ label }}</span>
+              <span class="fw-semibold">{{ pct }}%</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-success" style="width: {{ pct }}%;"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="alert alert-warning bg-warning bg-opacity-10 border-warning border-opacity-25 small py-2 mb-3">
+          <i class="bi bi-info-circle me-1"></i>
+          {% if latest_prediction.is_demo %}
+          <strong>Demo Mode:</strong> Trained on synthetic sensor profiles &amp; simulated input.
+          {% else %}
+          <strong>Validated Mode:</strong> Derived from calibrated live hardware telemetry.
+          {% endif %}
+        </div>
+        <a href="{% url 'pollution_analysis' %}" class="btn btn-outline-dark btn-sm w-100">
+          Open Full AI Diagnostic Workbench
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">IoT Hardware &amp; Sensor Status Cards</h6>
+          <small class="text-muted">{{ primary_device.name }} · {{ primary_device.device_type }}</small>
+        </div>
+        <a href="{% url 'devices' %}" class="btn btn-sm btn-outline-secondary">Manage Nodes</a>
+      </div>
+      <div class="saas-card-body">
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <div class="sensor-tile">
+              <div>
+                <div class="fw-semibold small">PM2.5 Laser Sensor</div>
+                <div class="text-muted" style="font-size:0.75rem;">PMS5003 Optical Dust</div>
+              </div>
+              <span class="badge bg-success-subtle text-success">{% if primary_device.has_pm25 %}Active{% else %}N/A{% endif %}</span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="sensor-tile">
+              <div>
+                <div class="fw-semibold small">MQ-135 Air Quality</div>
+                <div class="text-muted" style="font-size:0.75rem;">VOC / NH₃ / CO₂ Gas</div>
+              </div>
+              <span class="badge bg-success-subtle text-success">{% if primary_device.has_mq135 %}Active{% else %}N/A{% endif %}</span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="sensor-tile">
+              <div>
+                <div class="fw-semibold small">DHT22 Climate Sensor</div>
+                <div class="text-muted" style="font-size:0.75rem;">Temp &amp; Humidity</div>
+              </div>
+              <span class="badge bg-success-subtle text-success">{% if primary_device.has_dht %}Active{% else %}N/A{% endif %}</span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="sensor-tile">
+              <div>
+                <div class="fw-semibold small">Relay Purifier Actuator</div>
+                <div class="text-muted" style="font-size:0.75rem;">{{ purifier.relay_pin|default:"GPIO5 (D1)" }}</div>
+              </div>
+              <span class="badge {% if purifier.is_on %}bg-primary-subtle text-primary{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                {% if purifier.is_on %}Engaged ({{ purifier.fan_speed }}){% else %}Standby{% endif %}
+              </span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="sensor-tile">
+              <div>
+                <div class="fw-semibold small">16x2 I2C LCD Module</div>
+                <div class="text-muted" style="font-size:0.75rem;">Local Node Readout</div>
+              </div>
+              <span class="badge bg-info-subtle text-info">{% if primary_device.has_lcd %}Synced{% else %}Disabled{% endif %}</span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="sensor-tile">
+              <div>
+                <div class="fw-semibold small">LEDs &amp; Alert Buzzer</div>
+                <div class="text-muted" style="font-size:0.75rem;">Triggers &gt; 200 AQI</div>
+              </div>
+              <span class="badge bg-warning-subtle text-warning-emphasis">{% if primary_device.has_buzzer %}Armed{% else %}Muted{% endif %}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Historical Readings & Recent Notifications -->
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Historical Readings</h6>
+          <small class="text-muted">Latest stored database records</small>
+        </div>
+        <a href="{% url 'reports' %}" class="btn btn-sm btn-outline-secondary">Full Report</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-saas mb-0">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>AQI</th>
+              <th>Status</th>
+              <th>PM2.5</th>
+              <th>PM10</th>
+              <th>Temp / Hum</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in historical_readings %}
+            <tr>
+              <td class="text-muted">{{ row.recorded_at|date:"d M, H:i" }}</td>
+              <td class="fw-bold" style="color:{{ row.category_meta.color_hex }};">{{ row.aqi }}</td>
+              <td>
+                <span class="badge rounded-pill" style="background:{{ row.category_meta.badge_bg }};color:{{ row.category_meta.badge_text }};">
+                  {{ row.aqi_category }}
+                </span>
+              </td>
+              <td>{{ row.pm25 }} µg/m³</td>
+              <td>{{ row.pm10 }} µg/m³</td>
+              <td>{{ row.temperature }}°C / {{ row.humidity }}%</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No readings available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h6 class="fw-bold mb-0">Recent Notifications</h6>
+          <small class="text-muted">System alerts &amp; purifier automation log</small>
+        </div>
+        <a href="{% url 'alerts' %}" class="btn btn-sm btn-outline-secondary">Manage Alerts</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for alert in recent_alerts %}
+        <div class="list-group-item px-3 py-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge {% if alert.severity == 'CRITICAL' or alert.severity == 'HIGH' %}bg-danger{% elif alert.severity == 'WARNING' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+              {{ alert.severity }}
+            </span>
+            <small class="text-muted">{{ alert.created_at|timesince }} ago</small>
+          </div>
+          <div class="fw-semibold small">{{ alert.title }}</div>
+          <div class="text-muted" style="font-size:0.8rem;">{{ alert.message|truncatechars:95 }}</div>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">All clear! No recent alerts.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const dashboardChartData = {{ chart_payload_json|safe }};
+  const currentAqiVal = {{ latest_reading.aqi|default:185 }};
+  SmartAQI.renderAqiGauge("aqiGaugeChart", currentAqiVal);
+  SmartAQI.renderTrendChart("dashboardTrendChart", dashboardChartData);
+</script>
+{% endblock %}

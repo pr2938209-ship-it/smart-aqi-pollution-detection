@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Historical Reports | AeroSense AI{% endblock %}
+{% block page_heading %}Historical Reports &amp; Analytics{% endblock %}
+{% block page_subheading %}Time-series environmental audit logs, statistical summaries, and CSV export{% endblock %}
+
+{% block topbar_actions %}
+<a href="?device={{ selected_device_id }}&category={{ selected_category }}&days={{ days }}&export=csv" class="btn btn-brand btn-sm">
+  <i class="bi bi-download me-1"></i>Export CSV
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filter Controls -->
+<div class="saas-card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Sensor Node</label>
+      <select name="device" class="form-select form-select-sm">
+        <option value="ALL" {% if selected_device_id == 'ALL' %}selected{% endif %}>All Nodes</option>
+        {% for dev in devices %}
+        <option value="{{ dev.device_id }}" {% if selected_device_id == dev.device_id %}selected{% endif %}>
+          {{ dev.name }} ({{ dev.device_id }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Indian AQI Category</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="ALL" {% if selected_category == 'ALL' %}selected{% endif %}>All Categories</option>
+        {% for band in aqi_legend %}
+        <option value="{{ band.label }}" {% if selected_category == band.label %}selected{% endif %}>
+          {{ band.label }} ({{ band.range }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Window</label>
+      <select name="days" class="form-select form-select-sm">
+        <option value="1" {% if days == 1 %}selected{% endif %}>Last 24 Hours</option>
+        <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 Days</option>
+        <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 Days</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-dark btn-sm w-100">Apply Filters</button>
+    </div>
+  </form>
+</div>
+
+<!-- Summary Aggregations -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Average AQI</div>
+      <div class="kpi-value mt-1">{{ stats.avg_aqi|floatformat:0|default:"—" }}</div>
+      <div class="small text-muted">{{ total_count }} matching records</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Peak / Minimum AQI</div>
+      <div class="kpi-value mt-1">{{ stats.max_aqi|default:"—" }} <span class="fs-6 text-muted">/ {{ stats.min_aqi|default:"—" }}</span></div>
+      <div class="small text-muted">Range across window</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Mean PM2.5</div>
+      <div class="kpi-value mt-1">{{ stats.avg_pm25|floatformat:1|default:"—" }} <span class="fs-6 text-muted">µg/m³</span></div>
+      <div class="small text-muted">Fine particulate avg</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Mean PM10</div>
+      <div class="kpi-value mt-1">{{ stats.avg_pm10|floatformat:1|default:"—" }} <span class="fs-6 text-muted">µg/m³</span></div>
+      <div class="small text-muted">Coarse particulate avg</div>
+    </div>
+  </div>
+</div>
+
+<!-- Historical Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h6 class="fw-bold mb-0">Historical AQI &amp; Particulate Trend</h6>
+      </div>
+      <div class="saas-card-body">
+        <div style="height: 270px;"><canvas id="reportsTrendChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h6 class="fw-bold mb-0">AQI Category Distribution</h6>
+      </div>
+      <div class="saas-card-body">
+        <div style="height: 270px;"><canvas id="categoryDonutChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Data Table -->
+<div class="saas-card">
+  <div class="saas-card-header">
+    <h6 class="fw-bold mb-0">Archived Telemetry Records</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Node</th>
+          <th>AQI</th>
+          <th>Category</th>
+          <th>PM2.5</th>
+          <th>PM10</th>
+          <th>Temp / Hum</th>
+          <th>Source</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in readings %}
+        <tr>
+          <td class="text-muted">{{ r.recorded_at|date:"d M Y, H:i" }}</td>
+          <td class="fw-semibold">{{ r.device.device_id }}</td>
+          <td class="fw-bold" style="color:{{ r.category_meta.color_hex }};">{{ r.aqi }}</td>
+          <td>
+            <span class="badge rounded-pill" style="background:{{ r.category_meta.badge_bg }};color:{{ r.category_meta.badge_text }};">
+              {{ r.aqi_category }}
+            </span>
+          </td>
+          <td>{{ r.pm25 }} µg/m³</td>
+          <td>{{ r.pm10 }} µg/m³</td>
+          <td>{{ r.temperature }}°C / {{ r.humidity }}%</td>
+          <td><span class="badge bg-light text-dark border">{{ r.get_source_type_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No records found for selected filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const reportTrendData = {{ chart_payload_json|safe }};
+  const catCounts = {{ category_counts_json|safe }};
+  SmartAQI.renderTrendChart("reportsTrendChart", reportTrendData);
+
+  new Chart(document.getElementById("categoryDonutChart"), {
+    type: "doughnut",
+    data: {
+      labels: Object.keys(catCounts),
+      datasets: [{
+        data: Object.values(catCounts),
+        backgroundColor: ["#16a34a", "#0ea5e9", "#eab308", "#f97316", "#ef4444", "#991b1b"],
+        borderWidth: 2,
+        borderColor: "#ffffff",
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } }
+      }
+    }
+  });
+</script>
+{% endblock %}
