@@ -26,15 +26,24 @@ _CACHED_ARTIFACTS = {}
 
 
 def ensure_model_loaded() -> Dict:
-    """Load trained Random Forest model & metadata; auto-train on first run if absent."""
+    """Load trained Random Forest model & metadata; auto-retrain on missing or version-mismatched artifacts."""
     if not (MODEL_PATH.exists() and SCALER_PATH.exists() and METADATA_PATH.exists()):
         train_and_save_model()
 
     if "model" not in _CACHED_ARTIFACTS:
-        _CACHED_ARTIFACTS["model"] = joblib.load(MODEL_PATH)
-        _CACHED_ARTIFACTS["scaler"] = joblib.load(SCALER_PATH)
-        with open(METADATA_PATH, "r", encoding="utf-8") as f:
-            _CACHED_ARTIFACTS["metadata"] = json.load(f)
+        try:
+            _CACHED_ARTIFACTS["model"] = joblib.load(MODEL_PATH)
+            _CACHED_ARTIFACTS["scaler"] = joblib.load(SCALER_PATH)
+            with open(METADATA_PATH, "r", encoding="utf-8") as f:
+                _CACHED_ARTIFACTS["metadata"] = json.load(f)
+        except Exception:
+            # Handle scikit-learn pickle incompatibility across Python/library versions
+            _CACHED_ARTIFACTS.clear()
+            train_and_save_model()
+            _CACHED_ARTIFACTS["model"] = joblib.load(MODEL_PATH)
+            _CACHED_ARTIFACTS["scaler"] = joblib.load(SCALER_PATH)
+            with open(METADATA_PATH, "r", encoding="utf-8") as f:
+                _CACHED_ARTIFACTS["metadata"] = json.load(f)
 
     return _CACHED_ARTIFACTS
 
