@@ -177,7 +177,17 @@ if page == "Main Dashboard":
         fig.update_layout(height=310, paper_bgcolor="white", plot_bgcolor="#f8fafc")
         st.plotly_chart(fig, use_container_width=True)
 
-    ml_res = predict_pollution_source(**tel, is_validated_sensor=False, source_type="SIMULATED")
+    ml_res = predict_pollution_source(
+        pm25=tel["pm25"],
+        pm10=tel["pm10"],
+        temperature=tel["temperature"],
+        humidity=tel["humidity"],
+        co_ppm=tel["co_ppm"],
+        no2_ppb=tel["no2_ppb"],
+        mq135_ppm=tel["mq135_ppm"],
+        is_validated_sensor=False,
+        source_type="SIMULATED",
+    )
     st.markdown(
         f"<div class='demo-banner'><b>{ml_res['validation_badge']}:</b> "
         f"Estimated source is <b>{ml_res['predicted_source']}</b> ({ml_res['confidence_score']}% confidence). "
